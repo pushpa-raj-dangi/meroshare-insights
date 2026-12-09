@@ -44,6 +44,18 @@ It also has an **allocation bar** (weight of each stock), **top 3 gainers and lo
 
 The **Total** row gets portfolio-wide totals as well.
 
+**Compact headers:** MeroShare's long column names are shortened so the wider table fits on screen.
+Hover any header with a dotted underline to see its full name. The new columns also show a short
+explanation on hover.
+
+| Original header | Short |
+|---|---|
+| Current Balance | Qty |
+| Last Closing Price | LCP |
+| Value As Of Last Closing Price | Value @ LCP |
+| Last Transaction Price(LTP) | LTP |
+| Value As Of LTP | Value @ LTP |
+
 ![Extra columns in the portfolio table](docs/screenshots/portfolio-columns.jpg)
 
 ### Redesigned Dashboard

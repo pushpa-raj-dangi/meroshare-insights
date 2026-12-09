@@ -41,7 +41,7 @@
   function headersOf(table) {
     let cells = table.querySelectorAll('thead th');
     if (!cells.length) cells = table.querySelectorAll('tr:first-child > *');
-    return [...cells].filter(c => !c.classList.contains('msx-th')).map(c => c.textContent.trim());
+    return [...cells].filter(c => !c.classList.contains('msx-th')).map(c => (c.dataset.msxFull || c.textContent).trim());
   }
   const findIdx = (h, re) => h.findIndex(x => re.test(x));
   const ownCells = tr => [...tr.children].filter(c => !c.classList.contains('msx-cell'));
@@ -98,6 +98,15 @@
         font:500 13px Inter,"Segoe UI",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:msxIn .25s ease-out}
       .msx-toast b{color:#86efac}
       @keyframes msxIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+      /* header tooltips */
+      th[data-tip]{position:relative;cursor:help}
+      th.msx-short{white-space:nowrap;text-decoration:underline dotted #94a3b8;text-underline-offset:4px}
+      th[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);
+        background:#0f172a;color:#fff;padding:7px 11px;border-radius:8px;font:500 12px/1.4 Inter,"Segoe UI",sans-serif;
+        white-space:nowrap;z-index:1000;box-shadow:0 8px 24px rgba(15,23,42,.25);text-transform:none;letter-spacing:0;pointer-events:none}
+      th[data-tip]:hover::before{content:"";position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);
+        border:5px solid transparent;border-bottom-color:#0f172a;z-index:1000}
+      th.msx-th:nth-last-child(-n+3):hover::after{left:auto;right:0;transform:none}
       /* dashboard */
       .msx-dash{padding-top:4px}
       .msx-dash .msx-panel{margin:0 0 18px}
@@ -192,11 +201,36 @@
     return null;
   }
 
+  // Short labels for MeroShare's long headers; the full text shows on hover.
+  const SHORT = [
+    [/^current balance/i, 'Qty'],
+    [/^last closing price/i, 'LCP'],
+    [/^value as of last closing/i, 'Value @ LCP'],
+    [/^last transaction price/i, 'LTP'],
+    [/^value as of ltp/i, 'Value @ LTP'],
+  ];
+  function shortenHeaders(table) {
+    let cells = table.querySelectorAll('thead th');
+    if (!cells.length) cells = table.querySelectorAll('tr:first-child > *');
+    cells.forEach(th => {
+      if (th.classList.contains('msx-th') || th.classList.contains('msx-short')) return;
+      const full = th.textContent.replace(/\s+/g, ' ').trim();
+      const s = SHORT.find(([re]) => re.test(full));
+      if (!s) return;
+      th.dataset.msxFull = full;
+      th.dataset.tip = full;
+      th.textContent = s[1];
+      th.classList.add('msx-short');
+    });
+  }
+
   let rendering = false;
   async function enrichPortfolio() {
     const found = findPortfolioTable();
     if (!found) return;
     const { table, idx } = found;
+    injectStyles();
+    shortenHeaders(table);
 
     const bodyRows = [...table.querySelectorAll('tbody tr')];
     const holdingRows = [], totalRows = [];
@@ -246,11 +280,19 @@
 
     // header cells
     const headRow = table.querySelector('thead tr') || table.querySelector('tr');
-    ['WACC', 'Investment', 'Break-even', 'P/L (Rs)', 'P/L %', 'Day %', 'Weight'].forEach(t => {
+    [
+      ['WACC', 'Weighted Average Cost of Capital: your average buy price per share'],
+      ['Investment', 'Total cost: WACC × quantity'],
+      ['Break-even', 'Sell price needed to recover cost: WACC + ~0.4% selling fees'],
+      ['P/L (Rs)', 'Unrealised profit/loss in rupees: Value @ LTP − Investment'],
+      ['P/L %', 'Unrealised profit/loss as % of investment'],
+      ['Day %', "Today's price change: LTP vs Last Closing Price"],
+      ['Weight', 'Share of total portfolio value (at LTP)'],
+    ].forEach(([t, tip]) => {
       const th = document.createElement('th');
       th.className = 'msx-th';
       th.textContent = t;
-      if (t === 'Break-even') th.title = 'WACC + ~0.4% selling commission & fees';
+      th.dataset.tip = tip;
       headRow.appendChild(th);
     });
 
