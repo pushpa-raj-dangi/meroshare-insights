@@ -78,6 +78,18 @@ The MeroShare dashboard normally shows only a broadcast-message carousel. The ex
   | Weight | Share of portfolio value |
 
   A totals row sums up investment, value, P/L and the day change.
+- **Sector allocation donut:** how your money is spread across NEPSE sectors (Commercial
+  Banks, Hydropower, Life Insurance, Finance, and so on).
+  - Switch between **By investment** (what you paid) and **By current value**.
+  - The table beside the donut lists each sector's **share %, rupee amount, P/L %** and stocks.
+    Hovering a row highlights its slice, and hovering a slice highlights its row.
+  - A **Risk** alert appears when one sector is more than 40%.
+  - **Edit sectors:** MeroShare has no sector data, so a built-in list covers common NEPSE
+    symbols. If a holding isn't on the list, it shows as *Unassigned*, and the editor opens
+    for you to choose its sector. You can also override any stock. Your choices are saved
+    in this browser.
+
+  ![Sector allocation donut](docs/screenshots/sector-donut.png)
 - **Key stats:** gross profit and gross loss (with stock counts), best and worst performer,
   biggest move today, average return per stock, top-3 concentration, and the % rise the
   whole portfolio needs to break even.

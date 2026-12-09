@@ -198,6 +198,40 @@
       .msx-notice .more{font-size:12px;font-weight:600;color:#4338ca}
       .msx-notice .from{font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
       .msx-on-dash.msx-hide-carousel app-broadcast-message{display:none!important}
+      /* sector donut */
+      .msx-sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+      .msx-sechead .msx-h{margin:0}
+      .msx-seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden}
+      .msx-seg button{border:0;background:#fff;color:#334155;font-size:12.5px;font-weight:600;padding:8px 12px;min-height:34px;cursor:pointer}
+      .msx-seg button+button{border-left:1px solid #cbd5e1}
+      .msx-seg button[aria-pressed="true"]{background:#4338ca;color:#fff}
+      .msx-donutwrap{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:center;border:1px solid #e2e8f0;border-radius:12px;padding:16px}
+      @media (max-width:760px){.msx-donutwrap{grid-template-columns:1fr;justify-items:center}}
+      .msx-donut{position:relative;width:220px;height:220px;margin:0}
+      .msx-donut svg{width:100%;height:100%;display:block}
+      .msx-donut .seg{transition:opacity .15s,stroke-width .15s;cursor:default}
+      .msx-donut.hl .seg{opacity:.3}.msx-donut.hl .seg.on{opacity:1;stroke-width:32}
+      .msx-donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+      .msx-donut .center .l{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#64748b;font-weight:700}
+      .msx-donut .center b{font-size:18px;font-variant-numeric:tabular-nums;color:#0f172a;margin:2px 0}
+      .msx-donut .center .s{font-size:12px;color:#64748b}
+      .msx-sectable{display:flex;flex-direction:column;gap:10px;min-width:0;width:100%}
+      .msx-legtable{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+      .msx-legtable th,.msx-legtable td{padding:8px 10px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
+      .msx-legtable thead th{font-size:12px;color:#475569;font-weight:700;border-bottom:1px solid #e2e8f0}
+      .msx-legtable th:first-child{text-align:left;white-space:normal}
+      .msx-legtable tbody th{font-weight:700;color:#0f172a}
+      .msx-legtable tbody th i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+      .msx-legtable tbody th .sub{font-weight:400;font-size:12px;color:#64748b;margin:2px 0 0 18px}
+      .msx-legtable tbody tr.on{background:#eef2ff}
+      .msx-secedit{margin-top:12px;border:1px dashed #cbd5e1;border-radius:12px;padding:10px 14px;font-size:13px;background:#f8fafc}
+      .msx-secedit summary{cursor:pointer;font-weight:600;color:#3730a3;padding:4px 0}
+      .msx-secedit .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px;margin-top:10px}
+      .msx-secedit label{display:flex;align-items:center;gap:8px;justify-content:space-between}
+      .msx-secedit label span{font-weight:700}
+      .msx-secedit select{flex:1;max-width:170px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:12.5px;color:#0f172a}
+      .msx-secedit .sub{font-size:12px;color:#64748b;margin:10px 0 0}
+      @media (prefers-reduced-motion:reduce){.msx-donut .seg{transition:none}}
     `;
     document.head.appendChild(st);
   }
@@ -621,6 +655,122 @@
     return out;
   }
 
+  /* ---------- Sectors ---------- */
+  const SECTORS_KEY = 'msx_sectors'; // user overrides { SCRIP: 'Sector' }
+  const SECTOR_COLORS = {
+    'Commercial Banks': '#4338ca', 'Development Banks': '#6366f1', 'Finance': '#7c3aed', 'Microfinance': '#c026d3',
+    'Life Insurance': '#db2777', 'Non-Life Insurance': '#e11d48', 'Reinsurance': '#9f1239', 'Hydropower': '#0284c7',
+    'Investment': '#0d9488', 'Manufacturing & Processing': '#d97706', 'Hotels & Tourism': '#a16207', 'Trading': '#65a30d',
+    'Mutual Fund': '#059669', 'Others': '#475569', 'Unassigned': '#cbd5e1',
+  };
+  const SECTOR_LIST = Object.keys(SECTOR_COLORS).filter(s => s !== 'Unassigned');
+  // Built-in map for common NEPSE symbols. Anything missing can be set from the dashboard.
+  const SECTOR_MAP = (() => {
+    const m = {};
+    const add = (sector, list) => list.split(/\s+/).forEach(s => { if (s) m[s] = sector; });
+    add('Commercial Banks', 'ADBL CZBIL EBL GBIME HBL KBL LSL MBL NABIL NBL NICA NIMB NMB PCBL PRVU SANIMA SBI SBL SCB');
+    add('Development Banks', 'CORBL EDBL GBBL GRDBL JBBL KSBBL LBBL MDB MLBL MNBBL SADBL SAPDBL SHINE SINDU');
+    add('Finance', 'BFC CFCL GFCL GMFIL GUFL ICFC JFL MFIL MPFL NFS PFL PROFL RLFL SFCL SIFC');
+    add('Microfinance', 'CBBL DDBL FOWAD GBLBS JSLBB KMCDB LLBS MLBBL NUBL SKBBL SMATA SWBBL NICLBSL');
+    add('Life Insurance', 'ALICL CLI HLI ILI LICN NLIC NLICL PMLI RNLI SJLIC SNLI SRLI');
+    add('Non-Life Insurance', 'HEI IGI NICL NIL NLG PRIN RBCL SALICO SGIC SICL SPIL');
+    add('Reinsurance', 'NRIC HRL');
+    add('Hydropower', 'AHPC AKJCL AKPL API BARUN BPCL CHCL CHL DHPL DORDI GHL GLH GVL HDHPC HIMSTAR HPPL HURJA KBSH KKHC KPCL LEC MEL MEN MHNL MKJC NGPL NHDL NHPC NYADI PMHPL RADHI RHPL RURU SAHAS SHEL SHPC SJCL SPC SPDL SSHL SYPNL UMHL UMRH UNHPL UPCL UPPER USHEC USHL');
+    add('Investment', 'CIT ENL HATHY HIDCL NIFRA NRN');
+    add('Manufacturing & Processing', 'BNL BNT GCIL HDL NLO SARBTM SHIVM SONA UNL');
+    add('Hotels & Tourism', 'CGH CITY KDL OHL SHL TRH');
+    add('Trading', 'BBC STC');
+    add('Others', 'MKCL NRM NTC NWCL');
+    return m;
+  })();
+  const sectorOf = (scrip, overrides) => (overrides && overrides[scrip]) || SECTOR_MAP[scrip] || 'Unassigned';
+  let donutMode = localStorage.getItem('msx_donut') || 'cost';
+  let secEditOpen = false;
+
+  function sectorSection(snap, overrides) {
+    const rows = {};
+    snap.items.forEach(i => {
+      const cost = Number.isFinite(i.cost) ? i.cost : i.wacc * i.qty;
+      const sec = sectorOf(i.scrip, overrides);
+      const r = rows[sec] || (rows[sec] = { sector: sec, cost: 0, value: 0, n: 0, scrips: [] });
+      r.cost += Number.isFinite(cost) ? cost : 0;
+      r.value += Number.isFinite(i.value) ? i.value : 0;
+      r.n++; r.scrips.push(i.scrip);
+    });
+    const key = donutMode === 'value' ? 'value' : 'cost';
+    const list = Object.values(rows).filter(r => r[key] > 0).sort((a, b) => b[key] - a[key]);
+    const total = list.reduce((a, r) => a + r[key], 0);
+    if (!total) return '';
+    list.forEach(r => { r.share = (r[key] / total) * 100; r.plPct = r.cost > 0 ? ((r.value - r.cost) / r.cost) * 100 : NaN; });
+
+    // donut: one circle per sector, drawn with stroke-dasharray
+    const R = 70, C = 2 * Math.PI * R, GAP = list.length > 1 ? 2 : 0;
+    let off = 0;
+    const segs = list.map((r, i) => {
+      const len = Math.max(0, (r.share / 100) * C - GAP);
+      const s = `<circle class="seg" data-i="${i}" r="${R}" cx="90" cy="90" fill="none" stroke="${SECTOR_COLORS[r.sector]}" stroke-width="26"
+        stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"><title>${esc(r.sector)}: ${r.share.toFixed(1)}%</title></circle>`;
+      off += (r.share / 100) * C;
+      return s;
+    }).join('');
+    const label = key === 'cost' ? 'Investment' : 'Current value';
+    const summary = list.map(r => `${r.sector} ${r.share.toFixed(1)}%`).join(', ');
+    const unassigned = snap.items.filter(i => sectorOf(i.scrip, overrides) === 'Unassigned');
+    const top = list[0];
+
+    const legend = list.map((r, i) => `<tr data-i="${i}">
+        <th scope="row"><i aria-hidden="true" style="background:${SECTOR_COLORS[r.sector]}"></i>${esc(r.sector)}
+          <div class="sub">${r.scrips.map(esc).join(', ')}</div></th>
+        <td><b>${r.share.toFixed(1)}%</b></td>
+        <td class="msx-hide">Rs ${rs(r[key], 0)}</td>
+        <td><span class="msx-pill ${tone(r.plPct)}">${pct(r.plPct)}</span></td>
+      </tr>`).join('');
+
+    const editor = `<details class="msx-secedit"${unassigned.length || secEditOpen ? ' open' : ''}>
+        <summary>${unassigned.length ? `${ico('⚠')} ${unassigned.length} holding(s) need a sector, set it here` : 'Edit sectors'}</summary>
+        <div class="grid">${snap.items.map(i => {
+          const cur = sectorOf(i.scrip, overrides);
+          return `<label><span>${esc(i.scrip)}</span><select data-scrip="${esc(i.scrip)}">
+            ${cur === 'Unassigned' ? '<option value="" selected>Choose…</option>' : ''}
+            ${SECTOR_LIST.map(s => `<option${s === cur ? ' selected' : ''}>${esc(s)}</option>`).join('')}
+          </select></label>`;
+        }).join('')}</div>
+        <p class="sub">Sectors come from a built-in list of NEPSE symbols. Your changes are saved in this browser.</p>
+      </details>`;
+
+    return `<div class="msx-sec">
+      <div class="msx-sechead">
+        <h3 class="msx-h">Sector allocation</h3>
+        <div class="msx-seg" role="group" aria-label="Measure sector share by">
+          <button type="button" data-donut="cost" aria-pressed="${key === 'cost'}">By investment</button>
+          <button type="button" data-donut="value" aria-pressed="${key === 'value'}">By current value</button>
+        </div>
+      </div>
+      <div class="msx-donutwrap">
+        <figure class="msx-donut">
+          <svg viewBox="0 0 180 180" role="img" aria-label="Sector allocation by ${label.toLowerCase()}: ${esc(summary)}">
+            <circle r="${R}" cx="90" cy="90" fill="none" stroke="#f1f5f9" stroke-width="26"/>
+            <g transform="rotate(-90 90 90)">${segs}</g>
+          </svg>
+          <figcaption class="center" aria-hidden="true">
+            <span class="l">${label}</span>
+            <b class="msx-hide">Rs ${rs(total, 0)}</b>
+            <span class="s">${list.length} sector${list.length > 1 ? 's' : ''}</span>
+          </figcaption>
+        </figure>
+        <div class="msx-sectable">
+          <table class="msx-legtable">
+            <caption class="msx-sr">Sector allocation by ${label.toLowerCase()}</caption>
+            <thead><tr><th scope="col">Sector</th><th scope="col">Share</th><th scope="col">${label}</th><th scope="col">P/L %</th></tr></thead>
+            <tbody>${legend}</tbody>
+          </table>
+          ${top && top.share > 40 && top.sector !== 'Unassigned' ? alertHtml({ sev: 'risk', html: `<b>${esc(top.sector)}</b> is ${top.share.toFixed(1)}% of your ${label.toLowerCase()}. Consider spreading across more sectors.` }) : ''}
+        </div>
+      </div>
+      ${editor}
+    </div>`;
+  }
+
   let pendingFocus = null;
   // A snapshot is stale if a trading session has run (or finished) since it was taken.
   function isStale(at) {
@@ -647,8 +797,9 @@
     const snap = await store.get(SNAP);
     const hist = await store.get(HIST);
     const data = await store.get();
+    const overrides = (await store.get(SECTORS_KEY)) || {};
     const ms = marketStatus();
-    const sig = [notices.length, snap?.at, hist?.length, data?.syncedAt, dashFilter, dashSort.k, dashSort.d, ms.open, ms.time].join('|');
+    const sig = [notices.length, snap?.at, hist?.length, data?.syncedAt, dashFilter, dashSort.k, dashSort.d, ms.open, ms.time, donutMode, JSON.stringify(overrides)].join('|');
     const existing = main.querySelector('.msx-dash');
     if (existing && existing.dataset.sig === sig) return;
 
@@ -711,6 +862,7 @@
         ${kpis}
         ${alerts.length ? `<div class="msx-alerts">${alerts.map(alertHtml).join('')}</div>` : ''}
         ${snap ? `<div class="msx-sec"><h3 class="msx-h">Holdings <span class="msx-muted" style="text-transform:none;letter-spacing:0;font-weight:500">· select a column header to sort</span></h3>${ht.html}</div>
+        ${sectorSection(snap, overrides)}
         <div class="msx-sec msx-row2">
           <div><h3 class="msx-h">Portfolio value history</h3>${sparkline(hist)}</div>
           <div><h3 class="msx-h">Key stats</h3>${keyStats(snap, ht.items)}</div>
@@ -741,6 +893,30 @@
       t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
     });
     dash.querySelector('[data-act="privacy"]').onclick = togglePrivacy;
+    dash.querySelectorAll('[data-donut]').forEach(b => b.onclick = () => {
+      donutMode = b.dataset.donut; localStorage.setItem('msx_donut', donutMode);
+      pendingFocus = `[data-donut="${donutMode}"]`; renderDashboard();
+    });
+    const sed = dash.querySelector('.msx-secedit');
+    if (sed) sed.ontoggle = () => { secEditOpen = sed.open; };
+    dash.querySelectorAll('.msx-secedit select').forEach(sel => sel.onchange = async () => {
+      const o = (await store.get(SECTORS_KEY)) || {};
+      if (sel.value) o[sel.dataset.scrip] = sel.value; else delete o[sel.dataset.scrip];
+      pendingFocus = `select[data-scrip="${sel.dataset.scrip}"]`;
+      await store.set(o, SECTORS_KEY);
+      renderDashboard();
+    });
+    // link legend rows and donut segments on hover/focus
+    const donut = dash.querySelector('.msx-donut');
+    dash.querySelectorAll('.msx-legtable tbody tr').forEach(tr => {
+      const on = v => () => { donut?.classList.toggle('hl', v); donut?.querySelector(`.seg[data-i="${tr.dataset.i}"]`)?.classList.toggle('on', v); tr.classList.toggle('on', v); };
+      tr.onmouseenter = on(true); tr.onmouseleave = on(false);
+    });
+    dash.querySelectorAll('.msx-donut .seg').forEach(seg => {
+      const tr = dash.querySelector(`.msx-legtable tbody tr[data-i="${seg.dataset.i}"]`);
+      seg.onmouseenter = () => { donut.classList.add('hl'); seg.classList.add('on'); tr?.classList.add('on'); };
+      seg.onmouseleave = () => { donut.classList.remove('hl'); seg.classList.remove('on'); tr?.classList.remove('on'); };
+    });
 
     const host = main.querySelector('.container-fluid') || main;
     host.insertBefore(dash, host.firstChild);
