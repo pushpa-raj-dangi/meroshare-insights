@@ -46,6 +46,29 @@ The **Total** row gets portfolio-wide totals as well.
 
 ![Extra columns in the portfolio table](docs/screenshots/portfolio-columns.jpg)
 
+### Redesigned Dashboard
+The MeroShare dashboard normally shows only a broadcast-message carousel. The extension turns it into a home screen:
+
+- **Greeting with Nepal time** and a live **Market open / closed** status (NEPSE trades Sun–Thu,
+  11:00–15:00 NPT; public holidays are not detected).
+- **Portfolio snapshot:** current value, investment, unrealised P/L and day change, from your
+  last My Portfolio visit.
+- **Holdings by weight**, with allocation bars and P/L % badges.
+- **Portfolio value history:** a chart of your value against your investment. One point is
+  saved per day when you open My Portfolio, so the chart grows over time.
+- **Alerts:** concentration risk, big losers, a stale snapshot or an out-of-date WACC sync.
+- **Quick actions:** Apply IPO, My Portfolio, Sync WACC, My Shares, Transactions, EDIS.
+
+![Dashboard](docs/screenshots/dashboard.jpg)
+<sub>The history chart in this screenshot uses sample data.</sub>
+
+### Notice board
+All broadcast messages appear at once in a card grid instead of a one-at-a-time slider. They are
+**auto-tagged** as IPO / Issue, AGM, Dividend / Bonus, Book closure or Lock-in, and you can
+**filter** by tag. IPO notices get an **Apply via ASBA →** shortcut. Click a notice to expand it.
+
+![Notice board](docs/screenshots/notice-board.jpg)
+
 ### Privacy toggle
 Click **👁 Hide amounts** in the panel to blur rupee amounts (useful when screen-sharing).
 The setting is remembered.
@@ -72,7 +95,11 @@ The setting is remembered.
 ### Step 2: Open your portfolio
 Go to **My Portfolio**. The insights panel and the extra columns appear automatically.
 
-### Step 3: Keep it fresh
+### Step 3: Use the dashboard
+After you have opened My Portfolio once, the **Dashboard** shows your snapshot, holdings,
+value history, alerts and the tagged notice board.
+
+### Step 4: Keep it fresh
 - WACC changes when you buy, sell, or receive bonus/right shares. Re-open **My WACC**
   to update it, or click **Sync WACC** in the panel.
 - The popup (click the extension icon) shows when WACC was last synced. It has shortcuts to
@@ -86,7 +113,10 @@ Go to **My Portfolio**. The insights panel and the extra columns appear automati
 - On the **My WACC** tab it reads the WACC table and saves it with `chrome.storage.local`.
 - On **My Portfolio** it reads the holdings table and joins it with the saved WACC by scrip
   symbol. It then adds the columns and the panel. A `MutationObserver` re-renders when
-  MeroShare (an Angular SPA) changes the page.
+  MeroShare (an Angular SPA) changes the page. It also saves a portfolio snapshot and a daily value
+  point for the dashboard.
+- On **Dashboard** it reads that snapshot from storage and the broadcast messages from the page.
+  It then builds the summary and the notice board, and hides the original carousel.
 - The extension makes no network requests and uses only the `storage` permission.
 
 ## ⚠️ Notes

@@ -12,14 +12,16 @@
   const SELL_FEE = 0.0040; // approx. broker commission + SEBON fee, used for break-even
   const hasExt = !!(window.chrome && chrome.storage && chrome.storage.local);
 
+  const SNAP = 'msx_snap'; // last portfolio snapshot (for the dashboard)
+  const HIST = 'msx_hist'; // one value point per day
   const store = {
-    get: () => new Promise(res => {
-      if (hasExt) chrome.storage.local.get(KEY, d => res(d[KEY] || null));
-      else { try { res(JSON.parse(localStorage.getItem(KEY))); } catch { res(null); } }
+    get: (k = KEY) => new Promise(res => {
+      if (hasExt) chrome.storage.local.get(k, d => res(d[k] || null));
+      else { try { res(JSON.parse(localStorage.getItem(k))); } catch { res(null); } }
     }),
-    set: v => new Promise(res => {
-      if (hasExt) chrome.storage.local.set({ [KEY]: v }, res);
-      else { localStorage.setItem(KEY, JSON.stringify(v)); res(); }
+    set: (v, k = KEY) => new Promise(res => {
+      if (hasExt) chrome.storage.local.set({ [k]: v }, res);
+      else { localStorage.setItem(k, JSON.stringify(v)); res(); }
     }),
   };
 
@@ -96,6 +98,39 @@
         font:500 13px Inter,"Segoe UI",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:msxIn .25s ease-out}
       .msx-toast b{color:#86efac}
       @keyframes msxIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+      /* dashboard */
+      .msx-dash{padding-top:4px}
+      .msx-dash .msx-panel{margin:0 0 18px}
+      a.msx-btn{display:inline-block;text-decoration:none!important}
+      .msx-badge.open{background:#dcfce7;color:#166534}
+      .msx-head.light{background:#f8fafc;color:#0f172a;border-bottom:1px solid #e2e8f0}
+      .msx-head.light .msx-title small{color:#64748b}
+      .msx-empty{padding:14px;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:13px;background:#f8fafc}
+      .msx-holds{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}
+      .msx-hold{display:grid;grid-template-columns:1.1fr 1.4fr 1fr auto;align-items:center;gap:10px;font-size:13px;padding:7px 10px;border-radius:8px;background:#f8fafc}
+      .msx-hold .sc{font-weight:700}.msx-hold .sc i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px}
+      .msx-hold .bar{width:70px}.msx-num{text-align:right;font-variant-numeric:tabular-nums;color:#334155}
+      .msx-spark{width:100%;height:150px;display:block;background:#f8fafc;border-radius:12px}
+      .msx-spark-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:8px;color:#334155;align-items:center}
+      .msx-spark-legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+      .msx-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+      .msx-act{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;
+        color:#1e293b!important;text-decoration:none!important;font-weight:600;font-size:13px;transition:all .15s}
+      .msx-act span{font-size:18px}
+      .msx-act:hover{border-color:#a5b4fc;background:#eef2ff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,70,229,.12)}
+      .msx-chips{display:flex;flex-wrap:wrap;gap:6px}
+      .msx-chips button{border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:5px 11px;font:600 12px Inter,"Segoe UI",sans-serif;color:#475569;cursor:pointer}
+      .msx-chips button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+      .msx-notices{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;padding:16px 20px 20px}
+      .msx-notice{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:8px}
+      .msx-notice.ipo{border-color:#c7d2fe;background:linear-gradient(180deg,#eef2ff,#fff 60%)}
+      .msx-notice .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+      .msx-notice .tags span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+      .msx-notice .apply{margin-left:auto;font-size:12px;font-weight:700;color:#4f46e5!important}
+      .msx-notice .txt{font-size:13px;line-height:1.6;color:#334155;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+      .msx-notice .txt.open{display:block}
+      .msx-notice .from{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px}
+      .msx-on-dash.msx-hide-carousel app-broadcast-message{display:none!important}
     `;
     document.head.appendChild(st);
   }
@@ -311,6 +346,181 @@
     anchor.parentNode.insertBefore(panel, anchor);
     table.dataset.msxSig = sig;
     setTimeout(() => { rendering = false; }, 0);
+
+    // save snapshot + daily history for the dashboard
+    const snap = {
+      at: Date.now(), totalValue, totalCost, totalPl, totalPlPct, dayRs, dayPct,
+      withCost: withCost.length,
+      items: items.map(i => ({ scrip: i.scrip, qty: i.qty, ltp: i.ltp, value: i.value, wacc: i.wacc, pl: i.pl, plPct: i.plPct, dayPct: i.dayPct, weight: i.weight })),
+    };
+    await store.set(snap, SNAP);
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
+    const hist = ((await store.get(HIST)) || []).filter(p => p.d !== day);
+    hist.push({ d: day, v: Math.round(totalValue), c: Math.round(totalCost) });
+    await store.set(hist.sort((a, b) => a.d.localeCompare(b.d)).slice(-400), HIST);
+  }
+
+  /* ---------- Dashboard ---------- */
+  const TAGS = [
+    { id: 'ipo', label: 'IPO / Issue', color: '#4f46e5', re: /IPO|FPO|निष्काशन|हकप्रद|Right Share|Auction|लिलाम/i },
+    { id: 'agm', label: 'AGM', color: '#0ea5e9', re: /साधारण\s*सभा|AGM|SGM/i },
+    { id: 'div', label: 'Dividend / Bonus', color: '#16a34a', re: /लाभांश|बोनस|Dividend|Bonus/i },
+    { id: 'book', label: 'Book closure', color: '#f59e0b', re: /दर्ता\s*किता[बव]|Book\s*Clos/i },
+    { id: 'lock', label: 'Lock-in', color: '#ec4899', re: /lock.?in|लक.?इन/i },
+  ];
+  let dashFilter = 'all';
+
+  function marketStatus() {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
+    const d = now.getDay(), m = now.getHours() * 60 + now.getMinutes();
+    const tradingDay = d >= 0 && d <= 4; // Sun–Thu
+    const open = tradingDay && m >= 660 && m < 900;
+    let note;
+    if (open) note = `closes in ${Math.floor((900 - m) / 60)}h ${(900 - m) % 60}m`;
+    else if (tradingDay && m < 660) note = 'opens today at 11:00';
+    else note = 'opens next trading day at 11:00';
+    return { open, note, time: now.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) };
+  }
+
+  function sparkline(hist) {
+    if (!hist || hist.length < 2) return `<div class="msx-empty">The value history chart starts after you open My Portfolio on 2 different days.</div>`;
+    const W = 520, H = 150, P = 8;
+    const vals = hist.flatMap(p => [p.v, p.c].filter(Boolean));
+    const min = Math.min(...vals), max = Math.max(...vals), span = max - min || 1;
+    const x = i => P + (i * (W - 2 * P)) / (hist.length - 1);
+    const y = v => H - P - ((v - min) / span) * (H - 2 * P);
+    const line = k => hist.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
+    const area = `${line('v')}L${x(hist.length - 1)},${H - P}L${x(0)},${H - P}Z`;
+    const first = hist[0], last = hist[hist.length - 1];
+    const ch = ((last.v - first.v) / first.v) * 100;
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="msx-spark" preserveAspectRatio="none">
+        <defs><linearGradient id="msxg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4f46e5" stop-opacity=".28"/><stop offset="1" stop-color="#4f46e5" stop-opacity="0"/></linearGradient></defs>
+        <path d="${area}" fill="url(#msxg)"/>
+        ${hist.every(p => p.c) ? `<path d="${line('c')}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+        <path d="${line('v')}" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="${x(hist.length - 1)}" cy="${y(last.v)}" r="4" fill="#4f46e5"/>
+      </svg>
+      <div class="msx-spark-legend"><span><i style="background:#4f46e5"></i>Value</span><span><i style="background:#94a3b8"></i>Investment</span>
+        <span class="msx-muted">${esc(first.d)} → ${esc(last.d)}</span>
+        <span class="msx-txt ${tone(ch)}">${pct(ch)}</span></div>`;
+  }
+
+  function readNotices() {
+    const seen = new Set(), out = [];
+    document.querySelectorAll('.card-broadcast__details:not(.swiper-slide-duplicate)').forEach(s => {
+      const text = s.querySelector('.card-broadcast__message')?.textContent.trim();
+      if (!text || seen.has(text)) return;
+      seen.add(text);
+      out.push({ text, sender: s.querySelector('.card-broadcast__sender')?.textContent.trim() || '', tags: TAGS.filter(t => t.re.test(text)).map(t => t.id) });
+    });
+    return out;
+  }
+
+  async function renderDashboard() {
+    const main = document.querySelector('main#main') || document.querySelector('main');
+    if (!main) return;
+    const notices = readNotices();
+    const snap = await store.get(SNAP);
+    const hist = await store.get(HIST);
+    const data = await store.get();
+    const ms = marketStatus();
+    const sig = [notices.length, snap?.at, hist?.length, data?.syncedAt, dashFilter, ms.open, ms.time].join('|');
+    const existing = main.querySelector('.msx-dash');
+    if (existing && existing.dataset.sig === sig) return;
+
+    rendering = true;
+    injectStyles();
+    existing?.remove();
+
+    const kpis = snap ? `
+      <div class="msx-kpis">
+        <div class="msx-kpi"><div class="l">Current value</div><div class="v msx-hide">Rs ${rs(snap.totalValue, 0)}</div><div class="s">${snap.items.length} holdings</div></div>
+        <div class="msx-kpi"><div class="l">Investment</div><div class="v msx-hide">Rs ${rs(snap.totalCost, 0)}</div><div class="s">${snap.withCost} with WACC</div></div>
+        <div class="msx-kpi ${tone(snap.totalPl)}"><div class="l">Unrealised P/L</div><div class="v msx-hide">${signRs(snap.totalPl)}</div><div class="s">${pct(snap.totalPlPct)} on cost</div></div>
+        <div class="msx-kpi ${tone(snap.dayRs)}"><div class="l">Day change</div><div class="v msx-hide">${signRs(snap.dayRs)}</div><div class="s">${pct(snap.dayPct)}</div></div>
+      </div>` : `<div class="msx-empty" style="margin:16px 20px">No portfolio snapshot yet. Open <a href="#/portfolio">My Portfolio</a> once and your summary will appear here.</div>`;
+
+    const holdings = snap ? snap.items.slice().sort((a, b) => b.weight - a.weight).map((i, k) => `
+      <div class="msx-hold">
+        <span class="sc"><i style="background:${PALETTE[k % PALETTE.length]}"></i>${esc(i.scrip)}</span>
+        <span class="msx-w"><span class="bar"><b style="width:${Math.min(100, i.weight || 0)}%;background:${PALETTE[k % PALETTE.length]}"></b></span>${Number.isFinite(i.weight) ? i.weight.toFixed(1) + '%' : '—'}</span>
+        <span class="msx-hide msx-num">${rs(i.value, 0)}</span>
+        <span class="msx-pill ${tone(i.plPct)}">${pct(i.plPct)}</span>
+      </div>`).join('') : '';
+
+    const alerts = [];
+    if (snap) {
+      const top = snap.items.slice().sort((a, b) => b.weight - a.weight)[0];
+      if (top && top.weight > 30) alerts.push(`<b>${esc(top.scrip)}</b> is ${top.weight.toFixed(1)}% of your portfolio. Consider diversifying.`);
+      const deep = snap.items.filter(i => i.plPct <= -30).map(i => esc(i.scrip));
+      if (deep.length) alerts.push(`Down more than 30%: <b>${deep.join(', ')}</b>.`);
+      const ageH = (Date.now() - snap.at) / 36e5;
+      if (ageH > 24) alerts.push(`Snapshot is ${Math.floor(ageH / 24)} day(s) old. Open My Portfolio to refresh it.`);
+    }
+    if (!data?.syncedAt) alerts.push('WACC not synced yet. Open My Purchase Source → My WACC once.');
+    else if ((Date.now() - data.syncedAt) / 864e5 > 30) alerts.push('WACC was synced over 30 days ago. Re-sync if you traded since.');
+
+    const counts = Object.fromEntries(TAGS.map(t => [t.id, notices.filter(n => n.tags.includes(t.id)).length]));
+    const shown = dashFilter === 'all' ? notices : notices.filter(n => n.tags.includes(dashFilter));
+    const noticeHtml = shown.map(n => `
+      <div class="msx-notice ${n.tags.includes('ipo') ? 'ipo' : ''}">
+        <div class="tags">${n.tags.map(id => { const t = TAGS.find(x => x.id === id); return `<span style="background:${t.color}1a;color:${t.color}">${t.label}</span>`; }).join('') || '<span style="background:#f1f5f9;color:#475569">General</span>'}
+          ${n.tags.includes('ipo') ? '<a class="apply" href="#/asba">Apply via ASBA →</a>' : ''}</div>
+        <div class="txt">${esc(n.text)}</div>
+        <div class="from">${esc(n.sender)}</div>
+      </div>`).join('') || '<div class="msx-empty">No notices in this category.</div>';
+
+    const actions = [
+      ['📝', 'Apply IPO / FPO', '#/asba'], ['💼', 'My Portfolio', '#/portfolio'], ['🧮', 'Sync WACC', '#/purchase'],
+      ['📊', 'My Shares', '#/shares'], ['🔁', 'Transactions', '#/transaction'], ['🧾', 'EDIS', '#/edis'],
+    ].map(([ic, l, h]) => `<a class="msx-act" href="${h}"><span>${ic}</span>${l}</a>`).join('');
+
+    const dash = document.createElement('div');
+    dash.className = 'msx-dash';
+    dash.dataset.sig = sig;
+    dash.innerHTML = `
+      <div class="msx-panel">
+        <div class="msx-head">
+          <div><div class="msx-title">🙏 Namaste! <small>${esc(ms.time)} (NPT)</small></div></div>
+          <div>
+            <span class="msx-badge ${ms.open ? 'open' : ''}">${ms.open ? '● Market open' : '○ Market closed'} · ${esc(ms.note)}</span>
+            <button class="msx-btn ghost" data-act="privacy">👁 ${localStorage.getItem('msx_private') ? 'Show' : 'Hide'} amounts</button>
+            <a class="msx-btn" href="#/portfolio">Refresh snapshot</a>
+          </div>
+        </div>
+        ${kpis}
+        ${snap ? `<div class="msx-sec msx-row2">
+          <div><h4>Holdings by weight</h4><div class="msx-holds">${holdings}</div></div>
+          <div><h4>Portfolio value history</h4>${sparkline(hist)}</div>
+        </div>` : ''}
+        ${alerts.map(a => `<div class="msx-alert">${a}</div>`).join('')}
+        <div class="msx-sec"><h4>Quick actions</h4><div class="msx-acts">${actions}</div></div>
+        <div class="msx-foot"><span>Snapshot ${snap ? 'from ' + esc(new Date(snap.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : 'not available'} · trading hours Sun–Thu 11:00–15:00, excl. holidays</span><span>MeroShare Insights</span></div>
+      </div>
+      <div class="msx-panel">
+        <div class="msx-head light"><div class="msx-title">📢 Notice board <small>${notices.length} notices</small></div>
+          <div class="msx-chips">
+            <button data-f="all" class="${dashFilter === 'all' ? 'on' : ''}">All ${notices.length}</button>
+            ${TAGS.map(t => `<button data-f="${t.id}" class="${dashFilter === t.id ? 'on' : ''}">${t.label} ${counts[t.id]}</button>`).join('')}
+          </div>
+        </div>
+        <div class="msx-notices">${noticeHtml}</div>
+      </div>`;
+
+    dash.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { dashFilter = b.dataset.f; renderDashboard(); });
+    dash.querySelectorAll('.msx-notice .txt').forEach(t => t.onclick = () => t.classList.toggle('open'));
+    dash.querySelector('[data-act="privacy"]').onclick = e => {
+      const on = document.body.classList.toggle('msx-private');
+      localStorage.setItem('msx_private', on ? '1' : '');
+      e.currentTarget.textContent = on ? '👁 Show amounts' : '👁 Hide amounts';
+    };
+    if (localStorage.getItem('msx_private')) document.body.classList.add('msx-private');
+
+    const host = main.querySelector('.container-fluid') || main;
+    host.insertBefore(dash, host.firstChild);
+    document.body.classList.toggle('msx-hide-carousel', notices.length > 0);
+    setTimeout(() => { rendering = false; }, 0);
   }
 
   /* ---------- run on SPA changes ---------- */
@@ -320,10 +530,14 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       const h = location.hash;
+      document.body.classList.toggle('msx-on-dash', /dashboard/i.test(h));
+      if (!/dashboard/i.test(h)) document.querySelectorAll('.msx-dash').forEach(e => e.remove());
       if (/portfolio/i.test(h)) enrichPortfolio().catch(e => { rendering = false; console.warn('[MSX]', e); });
       else if (/purchase/i.test(h)) syncWacc().catch(e => console.warn('[MSX]', e));
+      else if (/dashboard/i.test(h)) renderDashboard().catch(e => { rendering = false; console.warn('[MSX]', e); });
     }, 400);
   }
+  setInterval(() => { if (/dashboard/i.test(location.hash)) schedule(); }, 60000); // keep market clock fresh
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('hashchange', schedule);
   if (hasExt) chrome.storage.onChanged.addListener(schedule);

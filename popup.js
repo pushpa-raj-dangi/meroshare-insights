@@ -18,5 +18,5 @@ function render() {
 const open = hash => chrome.tabs.create({ url: 'https://meroshare.cdsc.com.np/' + hash });
 document.getElementById('wacc').onclick = () => open('#/purchase');
 document.getElementById('port').onclick = () => open('#/portfolio');
-document.getElementById('clear').onclick = () => chrome.storage.local.remove(KEY, render);
+document.getElementById('clear').onclick = () => chrome.storage.local.remove([KEY, 'msx_snap', 'msx_hist'], render);
 render();
