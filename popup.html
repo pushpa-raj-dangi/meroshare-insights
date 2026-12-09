@@ -1,32 +1,57 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<title>MeroShare Insights</title>
 <style>
-  body{width:300px;margin:0;font:13px Inter,"Segoe UI",system-ui,sans-serif;color:#0f172a}
-  .hd{padding:16px;background:linear-gradient(120deg,#312e81,#4f46e5 55%,#0ea5e9);color:#fff}
-  .hd b{font-size:15px}.hd div{opacity:.85;font-size:12px;margin-top:2px}
+  body{width:310px;margin:0;font:13px Roboto,"Segoe UI",system-ui,sans-serif;color:#0f172a;background:#fff}
+  .hd{padding:16px;background:linear-gradient(120deg,#312e81,#4338ca 55%,#0369a1);color:#fff}
+  .hd h1{font-size:15px;margin:0}.hd p{color:#e0e7ff;font-size:12px;margin:3px 0 0}
   .bd{padding:14px 16px}
   .st{padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;margin-bottom:12px}
   .st.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
   ol{padding-left:18px;margin:0 0 12px;color:#334155;line-height:1.6}
-  button{width:100%;border:0;border-radius:8px;padding:9px;font-weight:600;cursor:pointer;margin-top:6px}
-  .p{background:#4f46e5;color:#fff}.s{background:#f1f5f9;color:#334155}
+  button{width:100%;border:0;border-radius:8px;padding:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-top:6px}
+  button:focus-visible,a:focus-visible{outline:2px solid #4338ca;outline-offset:2px}
+  .p{background:#4338ca;color:#fff}.p:hover{background:#3730a3}
+  .s{background:#f1f5f9;color:#334155}.s:hover{background:#e2e8f0}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}.row button{margin-top:0}
+  .support{margin:14px 16px 16px;padding:14px;border-radius:14px;color:#fff;
+    background:radial-gradient(circle at 85% 15%,rgba(255,255,255,.18),transparent 45%),linear-gradient(135deg,#be123c,#9d174d 60%,#6b21a8)}
+  .support h2{font-size:14px;margin:0 0 4px;display:flex;align-items:center;gap:6px}
+  .support p{margin:0 0 10px;font-size:12px;line-height:1.5;color:#ffe4e6}
+  .support a{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#9d174d;text-decoration:none;
+    font-weight:700;border-radius:999px;padding:9px 12px;transition:transform .15s,box-shadow .15s}
+  .support a:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.2)}
+  .heart{display:inline-block;animation:beat 1.8s ease-in-out infinite}
+  @keyframes beat{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.3)}}
+  @media (prefers-reduced-motion:reduce){.heart{animation:none}.support a{transition:none}.support a:hover{transform:none}}
 </style>
 </head>
 <body>
-  <div class="hd"><b>📈 MeroShare Insights</b><div>WACC · P/L % · Allocation</div></div>
-  <div class="bd">
-    <div id="status" class="st warn">Checking…</div>
+  <header class="hd"><h1><span aria-hidden="true">📈</span> MeroShare Insights</h1><p>WACC · P/L % · Sectors · Dashboard</p></header>
+  <main class="bd">
+    <div id="status" class="st warn" role="status">Checking…</div>
     <ol>
       <li>Log in to MeroShare.</li>
       <li>Open <b>My Purchase Source → My WACC</b> once (saves WACC).</li>
-      <li>Open <b>My Portfolio</b>; columns appear automatically.</li>
+      <li>Open <b>My Portfolio</b>. The columns appear automatically.</li>
     </ol>
-    <button class="p" id="wacc">Open My WACC</button>
-    <button class="p" id="port">Open My Portfolio</button>
+    <button class="p" id="dash">Open Dashboard</button>
+    <div class="row" style="margin-top:6px">
+      <button class="p" id="port">My Portfolio</button>
+      <button class="p" id="wacc">Sync WACC</button>
+    </div>
     <button class="s" id="clear">Clear all saved data</button>
-  </div>
+  </main>
+  <section class="support" aria-labelledby="sup-h">
+    <h2 id="sup-h"><span class="heart" aria-hidden="true">♥</span> Enjoying MeroShare Insights?</h2>
+    <p>It's free and keeps your data in your browser. If it helps you invest better, you can support its development.</p>
+    <a id="support" href="https://www.patreon.com/cw/CodeWithPushpa25" target="_blank" rel="noopener noreferrer">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="9.5" r="6.5" fill="#9d174d"/><rect x="3" y="3" width="3.5" height="18" fill="#9d174d"/></svg>
+      Support on Patreon
+    </a>
+  </section>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -18,5 +18,11 @@ function render() {
 const open = hash => chrome.tabs.create({ url: 'https://meroshare.cdsc.com.np/' + hash });
 document.getElementById('wacc').onclick = () => open('#/purchase');
 document.getElementById('port').onclick = () => open('#/portfolio');
+document.getElementById('dash').onclick = () => open('#/dashboard');
+// Popup links don't open on their own reliably; open the support page in a new tab explicitly.
+document.getElementById('support').onclick = e => {
+  e.preventDefault();
+  chrome.tabs.create({ url: e.currentTarget.href });
+};
 document.getElementById('clear').onclick = () => chrome.storage.local.remove([KEY, 'msx_snap', 'msx_hist', 'msx_sectors'], render);
 render();

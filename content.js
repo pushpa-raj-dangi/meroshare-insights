@@ -36,6 +36,8 @@
   // Number format rule: per-share prices 2 decimals, rupee totals/changes 0 decimals; sign only on changes.
   const signRs = (v, d = 0) => Number.isFinite(v) ? `${v >= 0 ? '+' : '−'}Rs ${rs(Math.abs(v), d)}` : '—';
   const ico = e => `<span aria-hidden="true">${e}</span>`; // decorative emoji, hidden from screen readers
+  const SUPPORT_URL = 'https://www.patreon.com/cw/CodeWithPushpa25';
+  const supportLink = () => `<a class="msx-support" href="${SUPPORT_URL}" target="_blank" rel="noopener noreferrer" title="Support MeroShare Insights on Patreon (opens in a new tab)">${ico('♥')} Support this project</a>`;
   const FONT = 'Roboto,"Segoe UI",system-ui,-apple-system,sans-serif'; // match MeroShare's own font
   const fmtTime = t => new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const alertHtml = a => `<div class="msx-alert ${a.sev}" role="${a.sev === 'risk' ? 'alert' : 'status'}"><span class="dot" aria-hidden="true"></span><span><b class="lvl">${a.sev === 'risk' ? 'Risk' : 'Note'}:</b> ${a.html}</span></div>`;
@@ -117,6 +119,14 @@
       .msx-mover{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:7px 10px;border-radius:8px;background:#f8fafc}
       .msx-mover b{font-weight:700}
       .msx-foot{padding:10px 20px;font-size:12px;color:#64748b;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+      .msx-foot-r{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+      .msx-support{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;
+        color:#fff!important;text-decoration:none!important;background:linear-gradient(135deg,#be123c,#9d174d);
+        box-shadow:0 2px 8px rgba(190,18,60,.25);transition:transform .15s,box-shadow .15s}
+      .msx-support:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(190,18,60,.35)}
+      .msx-support span{animation:msxBeat 1.8s ease-in-out infinite;display:inline-block}
+      @keyframes msxBeat{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.25)}}
+      @media (prefers-reduced-motion:reduce){.msx-support,.msx-support span{animation:none;transition:none}.msx-support:hover{transform:none}}
       th.msx-th{background:#eef2ff!important;color:#312e81!important;white-space:nowrap;font-weight:700}
       td.msx-cell{white-space:nowrap;font-variant-numeric:tabular-nums;background:#fafaff}
       .msx-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12px}
@@ -483,7 +493,7 @@
         <div><h3 class="msx-h">Top gainers</h3><div class="msx-movers">${sorted.slice(0, 3).filter(i => i.pl > 0).map(moverRow).join('') || '<span class="msx-muted">None</span>'}</div></div>
         <div><h3 class="msx-h">Top losers</h3><div class="msx-movers">${sorted.slice().reverse().slice(0, 3).filter(i => i.pl < 0).map(moverRow).join('') || '<span class="msx-muted">None</span>'}</div></div>
       </div>` : ''}
-      <div class="msx-foot"><span>Break-even = WACC + ~0.4% selling fees. P/L excludes capital gains tax.</span><span>MeroShare Insights · data stays in your browser</span></div>
+      <div class="msx-foot"><span>Break-even = WACC + ~0.4% selling fees. P/L excludes capital gains tax.</span><span class="msx-foot-r">MeroShare Insights · data stays in your browser ${supportLink()}</span></div>
     `;
     panel.querySelector('[data-act="sync"]').onclick = () => { location.hash = '#/purchase'; };
     panel.querySelector('[data-act="privacy"]').onclick = togglePrivacy;
@@ -868,7 +878,7 @@
           <div><h3 class="msx-h">Key stats</h3>${keyStats(snap, ht.items)}</div>
         </div>` : ''}
         <nav class="msx-sec" aria-label="Quick actions"><h3 class="msx-h">Quick actions</h3><div class="msx-acts">${actions}</div></nav>
-        <div class="msx-foot"><span>Trading hours Sun–Thu 11:00–15:00 NPT (holidays not included)</span><span>MeroShare Insights · data stays in your browser</span></div>
+        <div class="msx-foot"><span>Trading hours Sun–Thu 11:00–15:00 NPT (holidays not included)</span><span class="msx-foot-r">MeroShare Insights · data stays in your browser ${supportLink()}</span></div>
       </section>
       <section class="msx-panel" aria-label="Notice board">
         <div class="msx-head light"><h2 class="msx-title">${ico('📢')} Notice board <small>${notices.length} notices</small></h2>

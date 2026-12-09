@@ -1,4 +1,12 @@
+<div align="center">
+
 # 📈 MeroShare Insights
+
+[![Support on Patreon](https://img.shields.io/badge/Support%20on-Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/cw/CodeWithPushpa25)
+![Chrome extension](https://img.shields.io/badge/Chrome-Extension%20MV3-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)
+![Privacy](https://img.shields.io/badge/Data-Stays%20in%20your%20browser-16a34a?style=for-the-badge)
+
+</div>
 
 A Chrome extension that turns the MeroShare **My Portfolio** page into a proper portfolio tracker.
 It adds your **WACC, investment, profit/loss %, day change and allocation** right next to the
@@ -195,3 +203,36 @@ content.js      WACC sync + portfolio enrichment + styles
 popup.html/js   Toolbar popup: sync status, shortcuts, clear data
 docs/           README screenshots
 ```
+
+---
+
+## ♥ Support this project
+
+<table>
+<tr>
+<td width="62%" valign="top">
+
+MeroShare Insights is **free**, and it keeps your portfolio data in your browser.
+
+If it helps you track your investments, consider supporting its development on Patreon.
+Your support funds:
+
+- 🔄 Keeping up with MeroShare changes, so the extension doesn't break
+- 🧭 Keeping the NEPSE sector list up to date
+- ✨ New features and improvements
+
+<p>
+  <a href="https://www.patreon.com/cw/CodeWithPushpa25">
+    <img src="https://img.shields.io/badge/Become%20a%20Patron-%E2%99%A5-F96854?style=for-the-badge&logo=patreon&logoColor=white" alt="Become a Patron on Patreon" height="42">
+  </a>
+</p>
+
+You can also find **♥ Support this project** in the extension popup and at the bottom of the
+Portfolio and Dashboard panels.
+
+</td>
+<td width="38%" align="center" valign="top">
+  <img src="docs/screenshots/popup.png" alt="Extension popup with the Support on Patreon card" width="260">
+</td>
+</tr>
+</table>
