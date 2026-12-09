@@ -99,8 +99,25 @@ All broadcast messages appear at once in a card grid instead of a one-at-a-time 
 ![Notice board](docs/screenshots/notice-board.jpg)
 
 ### Privacy toggle
-Click **👁 Hide amounts** in the panel to blur rupee amounts (useful when screen-sharing).
-The setting is remembered.
+Click **👁 Hide amounts** to blur **every** rupee amount and quantity, on both pages. That includes
+MeroShare's own Qty and Value columns and the Total row, plus WACC and break-even prices,
+which would reveal your cost. Only percentages and public market prices (LCP/LTP) stay visible.
+The setting is remembered, and the button shows whether it is on.
+
+### Accessibility
+- All text meets **WCAG AA contrast** (4.5:1 or better).
+- Everything works from the **keyboard**:
+  - Sort buttons in the dashboard table, with `aria-sort`.
+  - Notice filter chips, with `aria-pressed`.
+  - Expandable notices: press Enter or Space.
+  - Header tooltips: these also appear on focus.
+- Focus is kept after sorting or filtering, and a visible focus ring is always shown.
+- Decorative emoji and bars are hidden from screen readers. The value chart has a text summary.
+- Risk alerts (red) are separate from upkeep notes (amber), and they sit directly under the
+  summary cards.
+- The dashboard shows **"Prices as of …"** with an *Up to date* / *Out of date* tag, based on
+  whether a trading session has run since the snapshot.
+- Respects `prefers-reduced-motion`.
 
 ---
 

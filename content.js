@@ -33,7 +33,25 @@
   const rs = (v, d = 2) => Number.isFinite(v)
     ? v.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
   const pct = v => Number.isFinite(v) ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}%` : '—';
-  const signRs = v => Number.isFinite(v) ? `${v >= 0 ? '+' : '−'}Rs ${rs(Math.abs(v))}` : '—';
+  // Number format rule: per-share prices 2 decimals, rupee totals/changes 0 decimals; sign only on changes.
+  const signRs = (v, d = 0) => Number.isFinite(v) ? `${v >= 0 ? '+' : '−'}Rs ${rs(Math.abs(v), d)}` : '—';
+  const ico = e => `<span aria-hidden="true">${e}</span>`; // decorative emoji, hidden from screen readers
+  const FONT = 'Roboto,"Segoe UI",system-ui,-apple-system,sans-serif'; // match MeroShare's own font
+  const fmtTime = t => new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const alertHtml = a => `<div class="msx-alert ${a.sev}" role="${a.sev === 'risk' ? 'alert' : 'status'}"><span class="dot" aria-hidden="true"></span><span><b class="lvl">${a.sev === 'risk' ? 'Risk' : 'Note'}:</b> ${a.html}</span></div>`;
+  function togglePrivacy(btn) {
+    const on = document.body.classList.toggle('msx-private');
+    localStorage.setItem('msx_private', on ? '1' : '');
+    document.querySelectorAll('[data-act="privacy"]').forEach(b => {
+      b.setAttribute('aria-pressed', on);
+      b.innerHTML = `${ico('👁')} ${on ? 'Show' : 'Hide'} amounts`;
+    });
+  }
+  const privacyBtn = () => {
+    const on = !!localStorage.getItem('msx_private');
+    if (on) document.body.classList.add('msx-private');
+    return `<button type="button" class="msx-btn ghost" data-act="privacy" aria-pressed="${on}" title="Blur all amounts and quantities (for screen-sharing)">${ico('👁')} ${on ? 'Show' : 'Hide'} amounts</button>`;
+  };
   const tone = v => !Number.isFinite(v) || Math.abs(v) < 1e-9 ? 'flat' : v > 0 ? 'up' : 'down';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PALETTE = ['#4f46e5', '#0ea5e9', '#14b8a6', '#f59e0b', '#ec4899', '#8b5cf6', '#22c55e', '#ef4444', '#64748b', '#06b6d4', '#a855f7', '#84cc16'];
@@ -52,18 +70,34 @@
     const st = document.createElement('style');
     st.id = 'msx-style';
     st.textContent = `
-      .msx-panel{font-family:Inter,"Segoe UI",system-ui,sans-serif;margin:14px 0 18px;border-radius:16px;overflow:hidden;
+      .msx-panel,.msx-panel button,.msx-toast,td.msx-cell,th.msx-th{font-family:${FONT}}
+      .msx-panel{margin:14px 0 18px;border-radius:16px;overflow:hidden;
         background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.08);border:1px solid #e2e8f0;color:#0f172a}
+      .msx-panel :focus-visible,th.msx-th:focus-visible,th.msx-short:focus-visible{outline:2px solid #4f46e5;outline-offset:2px;border-radius:6px}
+      .msx-head :focus-visible{outline-color:#fff}
       .msx-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;
-        background:linear-gradient(120deg,#312e81 0%,#4f46e5 55%,#0ea5e9 100%);color:#fff}
-      .msx-title{font-size:17px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
-      .msx-title small{font-weight:500;opacity:.8;font-size:12px}
-      .msx-badge{font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);backdrop-filter:blur(4px);
+        background:linear-gradient(120deg,#312e81 0%,#4338ca 55%,#0369a1 100%);color:#fff}
+      .msx-head-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .msx-title{font-size:17px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:10px;margin:0}
+      .msx-title small{font-weight:500;font-size:12px;color:#e0e7ff}
+      .msx-badge{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(15,23,42,.28);color:#fff;
         display:inline-flex;align-items:center;gap:6px}
       .msx-badge.warn{background:#fef3c7;color:#92400e}
-      .msx-btn{border:0;cursor:pointer;font:600 12px Inter,"Segoe UI",sans-serif;padding:6px 12px;border-radius:8px;
-        background:#fff;color:#312e81;margin-left:6px}
-      .msx-btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+      .msx-btn{border:0;cursor:pointer;font-size:12.5px;font-weight:600;padding:8px 13px;min-height:34px;border-radius:8px;
+        background:#fff;color:#312e81;display:inline-flex;align-items:center;gap:6px}
+      .msx-btn.ghost{background:rgba(15,23,42,.28);color:#fff}
+      .msx-btn.ghost[aria-pressed="true"]{background:#fff;color:#312e81}
+      .msx-asof{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 20px 0;font-size:12.5px;color:#475569}
+      .msx-stale{background:#fef3c7;color:#92400e;font-weight:700;font-size:11.5px;padding:3px 8px;border-radius:999px}
+      .msx-fresh{background:#dcfce7;color:#166534;font-weight:700;font-size:11.5px;padding:3px 8px;border-radius:999px}
+      .msx-alerts{display:flex;flex-direction:column;gap:8px;padding:0 20px 14px}
+      .msx-alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5;border:1px solid}
+      .msx-alert .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+      .msx-alert.risk{background:#fef2f2;color:#991b1b;border-color:#fecaca}.msx-alert.risk .dot{background:#dc2626}
+      .msx-alert.info{background:#fffbeb;color:#92400e;border-color:#fde68a}.msx-alert.info .dot{background:#d97706}
+      .msx-alert .lvl{font-weight:700}
+      .msx-stick{position:sticky;z-index:2;background:#fff}
+      thead .msx-stick{z-index:3}
       .msx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:16px 20px}
       .msx-kpi{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#f8fafc}
       .msx-kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#64748b;font-weight:600}
@@ -72,7 +106,7 @@
       .msx-kpi.up{background:#f0fdf4;border-color:#bbf7d0}.msx-kpi.down{background:#fef2f2;border-color:#fecaca}
       .msx-kpi.up .v,.msx-kpi.up .s{color:#15803d}.msx-kpi.down .v,.msx-kpi.down .s{color:#b91c1c}
       .msx-sec{padding:0 20px 16px}
-      .msx-sec h4{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#64748b;margin:4px 0 8px;font-weight:700}
+      .msx-sec h4,.msx-h{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:#475569;margin:4px 0 8px;font-weight:700;line-height:1.4}
       .msx-alloc{display:flex;height:14px;border-radius:999px;overflow:hidden;background:#e2e8f0}
       .msx-alloc span{height:100%;transition:filter .15s}.msx-alloc span:hover{filter:brightness(1.15)}
       .msx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:#334155}
@@ -82,8 +116,7 @@
       .msx-movers{display:flex;flex-direction:column;gap:6px}
       .msx-mover{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:7px 10px;border-radius:8px;background:#f8fafc}
       .msx-mover b{font-weight:700}
-      .msx-alert{margin:0 20px 16px;padding:10px 12px;border-radius:10px;font-size:12.5px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
-      .msx-foot{padding:10px 20px;font-size:11px;color:#94a3b8;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+      .msx-foot{padding:10px 20px;font-size:12px;color:#64748b;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
       th.msx-th{background:#eef2ff!important;color:#312e81!important;white-space:nowrap;font-weight:700}
       td.msx-cell{white-space:nowrap;font-variant-numeric:tabular-nums;background:#fafaff}
       .msx-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12px}
@@ -92,41 +125,48 @@
       .msx-w{display:flex;align-items:center;gap:6px}
       .msx-w .bar{width:46px;height:6px;border-radius:999px;background:#e2e8f0;overflow:hidden}
       .msx-w .bar b{display:block;height:100%;background:#4f46e5}
-      .msx-muted{color:#94a3b8}
+      .msx-muted{color:#64748b}
       .msx-private .msx-hide{filter:blur(7px);user-select:none}
       .msx-toast{position:fixed;right:20px;bottom:20px;z-index:99999;background:#0f172a;color:#fff;padding:12px 16px;border-radius:12px;
-        font:500 13px Inter,"Segoe UI",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:msxIn .25s ease-out}
+        font-size:13px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:msxIn .25s ease-out}
+      @media (prefers-reduced-motion:reduce){.msx-toast{animation:none}.msx-act{transition:none}.msx-act:hover{transform:none}}
       .msx-toast b{color:#86efac}
       @keyframes msxIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
       /* header tooltips */
       th[data-tip]{position:relative;cursor:help}
       th.msx-short{white-space:nowrap;text-decoration:underline dotted #94a3b8;text-underline-offset:4px}
-      th[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);
-        background:#0f172a;color:#fff;padding:7px 11px;border-radius:8px;font:500 12px/1.4 Inter,"Segoe UI",sans-serif;
+      th[data-tip]:is(:hover,:focus,:focus-within)::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);
+        background:#0f172a;color:#fff;padding:7px 11px;border-radius:8px;font:500 12px/1.4 ${FONT};
         white-space:nowrap;z-index:1000;box-shadow:0 8px 24px rgba(15,23,42,.25);text-transform:none;letter-spacing:0;pointer-events:none}
-      th[data-tip]:hover::before{content:"";position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);
+      th[data-tip]:is(:hover,:focus,:focus-within)::before{content:"";position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);
         border:5px solid transparent;border-bottom-color:#0f172a;z-index:1000}
-      th.msx-th:nth-last-child(-n+3):hover::after,.msx-htable th:nth-last-child(-n+3):hover::after{left:auto;right:0;transform:none}
-      .msx-htable th:first-child:hover::after{left:0;transform:none}
+      th.msx-th:nth-last-child(-n+3):is(:hover,:focus,:focus-within)::after,.msx-htable th:nth-last-child(-n+3):is(:hover,:focus,:focus-within)::after{left:auto;right:0;transform:none}
+      .msx-htable th:first-child:is(:hover,:focus,:focus-within)::after{left:0;transform:none}
       /* dashboard */
       .msx-dash{padding-top:4px}
       .msx-dash .msx-panel{margin:0 0 18px}
-      a.msx-btn{display:inline-block;text-decoration:none!important}
+      a.msx-btn{text-decoration:none!important}
+      .msx-btn{white-space:nowrap}
       .msx-badge.open{background:#dcfce7;color:#166534}
       .msx-head.light{background:#f8fafc;color:#0f172a;border-bottom:1px solid #e2e8f0}
       .msx-head.light .msx-title small{color:#64748b}
       .msx-empty{padding:14px;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:13px;background:#f8fafc}
       .msx-htable-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px}
       .msx-htable{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-      .msx-htable th{background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:700;
-        padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #e2e8f0;cursor:pointer;user-select:none}
-      .msx-htable th:hover{color:#4f46e5}.msx-htable th.sorted{color:#4f46e5;background:#eef2ff}
-      .msx-htable th:first-child,.msx-htable td:first-child{text-align:left}
+      .msx-htable thead th{background:#eef2ff;color:#312e81;font-size:12.5px;font-weight:700;padding:0;text-align:right;white-space:nowrap;border-bottom:1px solid #e2e8f0}
+      .msx-htable th button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 12px;cursor:pointer;text-align:inherit;border-radius:6px}
+      .msx-htable th button:hover{color:#4338ca;text-decoration:underline}
+      .msx-htable th[aria-sort="ascending"],.msx-htable th[aria-sort="descending"]{background:#e0e7ff}
+      .msx-htable th:first-child,.msx-htable td:first-child{text-align:left;position:sticky;left:0;z-index:2}
+      .msx-htable td:first-child{background:#fff}
       .msx-htable td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #f1f5f9;color:#1e293b;vertical-align:middle}
-      .msx-htable tbody tr:hover td{background:#fafaff}
-      .msx-htable td.sc{font-weight:700}.msx-htable td.sc i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px}
-      .msx-htable .sub{font-size:11px;color:#94a3b8;margin-top:1px}
-      .msx-htable tfoot td{background:#f8fafc;font-weight:700;border-bottom:0;border-top:2px solid #e2e8f0}
+      .msx-htable tbody th,.msx-htable tfoot th{font-weight:700;text-align:left;background:#fff;padding:9px 12px;border-bottom:1px solid #f1f5f9;color:#0f172a;white-space:nowrap}
+      .msx-htable tfoot th{background:#f8fafc;border-top:2px solid #e2e8f0;border-bottom:0}
+      .msx-htable tbody tr:hover td,.msx-htable tbody tr:hover th{background:#fafaff}
+      .msx-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+      .msx-htable .sc i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px}
+      .msx-htable .sub{font-size:12px;color:#64748b;margin-top:1px}
+      .msx-htable tfoot td{background:#f8fafc!important;font-weight:700;border-bottom:0;border-top:2px solid #e2e8f0}
       .msx-htable .plcell{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
       .msx-htable .plbar{width:72px;height:4px;border-radius:999px;background:#f1f5f9;overflow:hidden;display:flex;justify-content:flex-end}
       .msx-htable .plbar b{height:100%;border-radius:999px}.msx-htable .plbar b.up{background:#22c55e}.msx-htable .plbar b.down{background:#ef4444}
@@ -143,18 +183,20 @@
         color:#1e293b!important;text-decoration:none!important;font-weight:600;font-size:13px;transition:all .15s}
       .msx-act span{font-size:18px}
       .msx-act:hover{border-color:#a5b4fc;background:#eef2ff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,70,229,.12)}
-      .msx-chips{display:flex;flex-wrap:wrap;gap:6px}
-      .msx-chips button{border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:5px 11px;font:600 12px Inter,"Segoe UI",sans-serif;color:#475569;cursor:pointer}
-      .msx-chips button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+      .msx-chips{display:flex;flex-wrap:wrap;gap:8px}
+      .msx-chips button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:8px 14px;min-height:36px;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer}
+      .msx-chips button:hover{border-color:#a5b4fc;background:#eef2ff}
+      .msx-chips button[aria-pressed="true"]{background:#4338ca;border-color:#4338ca;color:#fff}
       .msx-notices{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;padding:16px 20px 20px}
       .msx-notice{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:8px}
       .msx-notice.ipo{border-color:#c7d2fe;background:linear-gradient(180deg,#eef2ff,#fff 60%)}
       .msx-notice .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-      .msx-notice .tags span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
-      .msx-notice .apply{margin-left:auto;font-size:12px;font-weight:700;color:#4f46e5!important}
-      .msx-notice .txt{font-size:13px;line-height:1.6;color:#334155;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
-      .msx-notice .txt.open{display:block}
-      .msx-notice .from{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px}
+      .msx-notice .tags span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+      .msx-notice .apply{margin-left:auto;font-size:12.5px;font-weight:700;color:#4338ca!important;padding:4px 2px}
+      .msx-notice .txt{font-size:13px;line-height:1.6;color:#334155;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;border-radius:6px}
+      .msx-notice .txt[aria-expanded="true"]{display:block}
+      .msx-notice .more{font-size:12px;font-weight:600;color:#4338ca}
+      .msx-notice .from{font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
       .msx-on-dash.msx-hide-carousel app-broadcast-message{display:none!important}
     `;
     document.head.appendChild(st);
@@ -210,6 +252,7 @@
         qty: findIdx(h, /current balance/i),
         lcp: findIdx(h, /^last closing price/i),
         ltp: findIdx(h, /^last transaction price/i),
+        valLcp: findIdx(h, /value as of last closing/i),
         valLtp: findIdx(h, /value as of ltp/i),
       };
       if (idx.scrip >= 0 && idx.qty >= 0 && idx.ltp >= 0) return { table, idx };
@@ -236,6 +279,8 @@
       th.dataset.msxFull = full;
       th.dataset.tip = full;
       th.textContent = s[1];
+      th.setAttribute('aria-label', full);
+      th.tabIndex = 0; // keyboard users can focus the header to see its tooltip
       th.classList.add('msx-short');
     });
   }
@@ -294,21 +339,27 @@
     const dayPct = prevValue > 0 ? (dayRs / prevValue) * 100 : NaN;
     items.forEach(i => { i.weight = totalValue > 0 ? (i.value / totalValue) * 100 : NaN; });
 
-    // header cells
+    // privacy: MeroShare's own quantity/value cells must blur too
+    const privIdx = [idx.qty, idx.valLcp, idx.valLtp].filter(i => i >= 0);
+    holdingRows.forEach(r => privIdx.forEach(i => r.cells[i]?.classList.add('msx-hide')));
+    totalRows.forEach(tr => ownCells(tr).forEach(c => { if (/\d/.test(c.textContent)) c.classList.add('msx-hide'); }));
+
+    // header cells (same order as the dashboard table: WACC, Day, Investment, P/L, P/L %, Break-even, Weight)
     const headRow = table.querySelector('thead tr') || table.querySelector('tr');
     [
       ['WACC', 'Weighted Average Cost of Capital: your average buy price per share'],
+      ['Day %', "Today's price change: LTP vs Last Closing Price"],
       ['Investment', 'Total cost: WACC × quantity'],
-      ['Break-even', 'Sell price needed to recover cost: WACC + ~0.4% selling fees'],
       ['P/L (Rs)', 'Unrealised profit/loss in rupees: Value @ LTP − Investment'],
       ['P/L %', 'Unrealised profit/loss as % of investment'],
-      ['Day %', "Today's price change: LTP vs Last Closing Price"],
+      ['Break-even', 'Sell price needed to recover cost: WACC + ~0.4% selling fees'],
       ['Weight', 'Share of total portfolio value (at LTP)'],
     ].forEach(([t, tip]) => {
       const th = document.createElement('th');
       th.className = 'msx-th';
       th.textContent = t;
       th.dataset.tip = tip;
+      th.tabIndex = 0;
       headRow.appendChild(th);
     });
 
@@ -321,26 +372,36 @@
     };
     items.forEach(i => {
       const has = Number.isFinite(i.wacc);
-      const mis = i.qtyMismatch ? ' <span title="Quantity in WACC differs from current balance – WACC may be outdated">⚠️</span>' : '';
+      const mis = i.qtyMismatch ? ' <span role="img" aria-label="Warning: WACC quantity differs from current balance" title="Quantity in WACC differs from current balance – WACC may be outdated">⚠️</span>' : '';
       i.tr.append(
-        td(has ? rs(i.wacc) + mis : '<span class="msx-muted" title="Not found in saved WACC">n/a</span>'),
-        td(has ? rs(i.cost) : '—', 'msx-hide'),
-        td(has ? rs(i.breakeven) : '—'),
+        td(has ? rs(i.wacc) + mis : '<span class="msx-muted" title="Not found in saved WACC">n/a</span>', 'msx-hide'),
+        td(`<span class="msx-txt ${tone(i.dayPct)}">${pct(i.dayPct)}</span>`),
+        td(has ? rs(i.cost, 0) : '—', 'msx-hide'),
         td(has ? `<span class="msx-txt ${tone(i.pl)}">${signRs(i.pl)}</span>` : '—', 'msx-hide'),
         td(has ? `<span class="msx-pill ${tone(i.plPct)}">${pct(i.plPct)}</span>` : '—'),
-        td(`<span class="msx-txt ${tone(i.dayPct)}">${pct(i.dayPct)}</span>`),
-        td(`<div class="msx-w"><div class="bar"><b style="width:${Math.min(100, i.weight || 0)}%"></b></div>${Number.isFinite(i.weight) ? i.weight.toFixed(1) + '%' : '—'}</div>`)
+        td(has ? rs(i.breakeven) : '—', 'msx-hide'),
+        td(`<div class="msx-w"><div class="bar" aria-hidden="true"><b style="width:${Math.min(100, i.weight || 0)}%"></b></div>${Number.isFinite(i.weight) ? i.weight.toFixed(1) + '%' : '—'}</div>`)
       );
     });
     totalRows.forEach(tr => tr.append(
       td(''),
-      td(`<b>${rs(totalCost)}</b>`, 'msx-hide'),
-      td(''),
+      td(`<b class="msx-txt ${tone(dayPct)}">${pct(dayPct)}</b>`),
+      td(`<b>${rs(totalCost, 0)}</b>`, 'msx-hide'),
       td(`<b class="msx-txt ${tone(totalPl)}">${signRs(totalPl)}</b>`, 'msx-hide'),
       td(`<span class="msx-pill ${tone(totalPlPct)}">${pct(totalPlPct)}</span>`),
-      td(`<b class="msx-txt ${tone(dayPct)}">${pct(dayPct)}</b>`),
+      td(''),
       td('<b>100%</b>')
     ));
+
+    // keep "#" and "Scrip" visible when the wide table scrolls sideways
+    const stick = [0, idx.scrip].filter((v, i, a) => v >= 0 && a.indexOf(v) === i);
+    let left = 0;
+    stick.forEach(ci => {
+      const head = ownCells(headRow)[ci];
+      if (!head) return;
+      [head, ...holdingRows.map(r => r.cells[ci])].forEach(c => { if (c) { c.classList.add('msx-stick'); c.style.left = left + 'px'; } });
+      left += head.offsetWidth;
+    });
 
     // panel
     const sorted = withCost.slice().sort((a, b) => b.plPct - a.plPct);
@@ -354,51 +415,44 @@
       <span class="msx-txt ${tone(i.pl)} msx-hide">${signRs(i.pl)}</span><span class="msx-pill ${tone(i.plPct)}">${pct(i.plPct)}</span></div>`;
 
     const alerts = [];
-    if (top && top.weight > 30) alerts.push(`<b>${esc(top.scrip)}</b> is ${top.weight.toFixed(1)}% of your portfolio. Concentration above ~20–25% in one stock is high risk.`);
+    if (top && top.weight > 30) alerts.push({ sev: 'risk', html: `<b>${esc(top.scrip)}</b> is ${top.weight.toFixed(1)}% of your portfolio. More than ~20–25% in one stock is high risk.` });
     const deep = withCost.filter(i => i.plPct <= -30).map(i => esc(i.scrip));
-    if (deep.length) alerts.push(`Down more than 30%: <b>${deep.join(', ')}</b>. Check whether bonus/right shares were adjusted in WACC.`);
-    if (missing.length) alerts.push(`No saved WACC for <b>${missing.map(esc).join(', ')}</b>. Open My WACC to sync.`);
+    if (deep.length) alerts.push({ sev: 'risk', html: `Down more than 30%: <b>${deep.join(', ')}</b>. Check whether bonus/right shares were adjusted in WACC.` });
+    if (missing.length) alerts.push({ sev: 'info', html: `No saved WACC for <b>${missing.map(esc).join(', ')}</b>. Open My WACC to sync.` });
 
-    const panel = document.createElement('div');
+    const panel = document.createElement('section');
     panel.className = 'msx-panel';
+    panel.setAttribute('aria-label', 'Portfolio insights');
     panel.innerHTML = `
       <div class="msx-head">
-        <div class="msx-title">📈 Portfolio Insights <small>${items.length} holdings</small></div>
-        <div>
-          ${synced ? `<span class="msx-badge">● WACC synced ${esc(synced)}</span>` : `<span class="msx-badge warn">⚠ WACC not synced yet</span>`}
-          <button class="msx-btn ghost" data-act="privacy" title="Blur rupee amounts">👁 Hide amounts</button>
-          <button class="msx-btn" data-act="sync">Sync WACC</button>
+        <h2 class="msx-title">${ico('📈')} Portfolio Insights <small>${items.length} holdings</small></h2>
+        <div class="msx-head-r">
+          ${synced ? `<span class="msx-badge">${ico('●')} WACC synced ${esc(synced)}</span>` : `<span class="msx-badge warn">${ico('⚠')} WACC not synced yet</span>`}
+          ${privacyBtn()}
+          <button type="button" class="msx-btn" data-act="sync">Sync WACC</button>
         </div>
       </div>
       <div class="msx-kpis">
-        <div class="msx-kpi"><div class="l">Total investment</div><div class="v msx-hide">Rs ${rs(totalCost, 0)}</div><div class="s">${withCost.length} of ${items.length} scrips with WACC</div></div>
+        <div class="msx-kpi"><div class="l">Total investment</div><div class="v msx-hide">Rs ${rs(totalCost, 0)}</div><div class="s">${missing.length ? `${missing.length} holding(s) missing WACC` : `across ${items.length} holdings`}</div></div>
         <div class="msx-kpi"><div class="l">Current value (LTP)</div><div class="v msx-hide">Rs ${rs(totalValue, 0)}</div><div class="s">Largest: ${top ? esc(top.scrip) + ' ' + top.weight.toFixed(1) + '%' : '—'}</div></div>
         <div class="msx-kpi ${tone(totalPl)}"><div class="l">Unrealised P/L</div><div class="v msx-hide">${signRs(totalPl)}</div><div class="s">${pct(totalPlPct)} on cost</div></div>
         <div class="msx-kpi ${tone(dayRs)}"><div class="l">Today's change</div><div class="v msx-hide">${signRs(dayRs)}</div><div class="s">${pct(dayPct)} vs last close</div></div>
-        <div class="msx-kpi"><div class="l">Winners / Losers</div><div class="v"><span class="msx-txt up">${winners}</span> <span class="msx-muted">/</span> <span class="msx-txt down">${losers}</span></div><div class="s">by cost price</div></div>
+        <div class="msx-kpi"><div class="l">In profit / In loss</div><div class="v"><span class="msx-txt up">${winners}</span> <span class="msx-muted">/</span> <span class="msx-txt down">${losers}</span></div><div class="s">compared with your WACC</div></div>
       </div>
+      ${alerts.length ? `<div class="msx-alerts">${alerts.map(alertHtml).join('')}</div>` : ''}
       <div class="msx-sec">
-        <h4>Allocation</h4>
-        <div class="msx-alloc">${items.map((i, k) => `<span title="${esc(i.scrip)} – ${i.weight.toFixed(1)}%" style="width:${i.weight}%;background:${PALETTE[k % PALETTE.length]}"></span>`).join('')}</div>
-        <div class="msx-legend">${items.map((i, k) => `<span><i style="background:${PALETTE[k % PALETTE.length]}"></i>${esc(i.scrip)} ${i.weight.toFixed(1)}%</span>`).join('')}</div>
+        <h3 class="msx-h">Allocation</h3>
+        <div class="msx-alloc" aria-hidden="true">${items.map((i, k) => `<span title="${esc(i.scrip)} – ${i.weight.toFixed(1)}%" style="width:${i.weight}%;background:${PALETTE[k % PALETTE.length]}"></span>`).join('')}</div>
+        <div class="msx-legend">${items.map((i, k) => `<span><i aria-hidden="true" style="background:${PALETTE[k % PALETTE.length]}"></i>${esc(i.scrip)} ${i.weight.toFixed(1)}%</span>`).join('')}</div>
       </div>
       ${sorted.length ? `<div class="msx-sec msx-row2">
-        <div><h4>Top gainers</h4><div class="msx-movers">${sorted.slice(0, 3).filter(i => i.pl > 0).map(moverRow).join('') || '<span class="msx-muted">None</span>'}</div></div>
-        <div><h4>Top losers</h4><div class="msx-movers">${sorted.slice().reverse().slice(0, 3).filter(i => i.pl < 0).map(moverRow).join('') || '<span class="msx-muted">None</span>'}</div></div>
+        <div><h3 class="msx-h">Top gainers</h3><div class="msx-movers">${sorted.slice(0, 3).filter(i => i.pl > 0).map(moverRow).join('') || '<span class="msx-muted">None</span>'}</div></div>
+        <div><h3 class="msx-h">Top losers</h3><div class="msx-movers">${sorted.slice().reverse().slice(0, 3).filter(i => i.pl < 0).map(moverRow).join('') || '<span class="msx-muted">None</span>'}</div></div>
       </div>` : ''}
-      ${alerts.map(a => `<div class="msx-alert">${a}</div>`).join('')}
       <div class="msx-foot"><span>Break-even = WACC + ~0.4% selling fees. P/L excludes capital gains tax.</span><span>MeroShare Insights · data stays in your browser</span></div>
     `;
     panel.querySelector('[data-act="sync"]').onclick = () => { location.hash = '#/purchase'; };
-    panel.querySelector('[data-act="privacy"]').onclick = e => {
-      const on = document.body.classList.toggle('msx-private');
-      localStorage.setItem('msx_private', on ? '1' : '');
-      e.currentTarget.textContent = on ? '👁 Show amounts' : '👁 Hide amounts';
-    };
-    if (localStorage.getItem('msx_private')) {
-      document.body.classList.add('msx-private');
-      panel.querySelector('[data-act="privacy"]').textContent = '👁 Show amounts';
-    }
+    panel.querySelector('[data-act="privacy"]').onclick = togglePrivacy;
 
     const anchor = table.closest('.table-responsive') || table;
     anchor.parentNode.insertBefore(panel, anchor);
@@ -420,11 +474,12 @@
 
   /* ---------- Dashboard ---------- */
   const TAGS = [
-    { id: 'ipo', label: 'IPO / Issue', color: '#4f46e5', re: /IPO|FPO|निष्काशन|हकप्रद|Right Share|Auction|लिलाम/i },
-    { id: 'agm', label: 'AGM', color: '#0ea5e9', re: /साधारण\s*सभा|AGM|SGM/i },
-    { id: 'div', label: 'Dividend / Bonus', color: '#16a34a', re: /लाभांश|बोनस|Dividend|Bonus/i },
-    { id: 'book', label: 'Book closure', color: '#f59e0b', re: /दर्ता\s*किता[बव]|Book\s*Clos/i },
-    { id: 'lock', label: 'Lock-in', color: '#ec4899', re: /lock.?in|लक.?इन/i },
+    // fg = dark text (≥4.5:1 on bg), bg = light tint
+    { id: 'ipo', label: 'IPO / Issue', fg: '#3730a3', bg: '#e0e7ff', re: /IPO|FPO|निष्काशन|हकप्रद|Right Share|Auction|लिलाम/i },
+    { id: 'agm', label: 'AGM', fg: '#075985', bg: '#e0f2fe', re: /साधारण\s*सभा|AGM|SGM/i },
+    { id: 'div', label: 'Dividend / Bonus', fg: '#166534', bg: '#dcfce7', re: /लाभांश|बोनस|Dividend|Bonus/i },
+    { id: 'book', label: 'Book closure', fg: '#92400e', bg: '#fef3c7', re: /दर्ता\s*किता[बव]|Book\s*Clos/i },
+    { id: 'lock', label: 'Lock-in', fg: '#9d174d', bg: '#fce7f3', re: /lock.?in|लक.?इन/i },
   ];
   let dashFilter = 'all';
   let dashSort = { k: 'weight', d: -1 };
@@ -457,36 +512,40 @@
       return d * ((Number.isFinite(x) ? x : -Infinity) - (Number.isFinite(y) ? y : -Infinity));
     });
     const maxAbs = Math.max(1, ...items.map(i => Math.abs(i.plPct) || 0));
-    const head = HOLD_COLS.map(([key, label, tip]) =>
-      `<th data-sort="${key}" data-tip="${esc(tip)}" class="${k === key ? 'sorted' : ''}">${label}${k === key ? (d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+    const head = HOLD_COLS.map(([key, label, tip]) => {
+      const sorted = k === key;
+      const aria = sorted ? (d > 0 ? 'ascending' : 'descending') : 'none';
+      return `<th scope="col" aria-sort="${aria}" data-tip="${esc(tip)}"><button type="button" data-sort="${key}"
+        aria-label="${esc(label)}: ${esc(tip)}. Sort${sorted ? (d > 0 ? ', currently ascending' : ', currently descending') : ''}">${label}${sorted ? `<span aria-hidden="true">${d > 0 ? ' ▲' : ' ▼'}</span>` : ''}</button></th>`;
+    }).join('');
     const rows = items.map(i => {
       const has = Number.isFinite(i.wacc);
       const barW = has ? (Math.abs(i.plPct) / maxAbs) * 100 : 0;
       return `<tr>
-        <td class="sc"><i style="background:${i.color}"></i>${esc(i.scrip)}</td>
+        <th scope="row" class="sc"><i aria-hidden="true" style="background:${i.color}"></i>${esc(i.scrip)}</th>
         <td class="msx-hide">${rs(i.qty, 0)}</td>
-        <td>${has ? rs(i.wacc) : '—'}</td>
+        <td class="msx-hide">${has ? rs(i.wacc) : '—'}</td>
         <td>${rs(i.ltp)}</td>
         <td><span class="msx-txt ${tone(i.dayPct)}">${pct(i.dayPct)}</span><div class="sub msx-hide">${signRs(i.dayRs)}</div></td>
         <td class="msx-hide">${has ? rs(i.cost, 0) : '—'}</td>
         <td class="msx-hide">${rs(i.value, 0)}</td>
         <td class="msx-hide"><span class="msx-txt ${tone(i.pl)}">${has ? signRs(i.pl) : '—'}</span></td>
         <td><div class="plcell"><span class="msx-pill ${tone(i.plPct)}">${pct(i.plPct)}</span>
-          <span class="plbar"><b class="${tone(i.plPct)}" style="width:${barW}%"></b></span></div></td>
-        <td>${has ? rs(i.breakeven) : '—'}<div class="sub">${has ? (i.beMove <= 0 ? '<span class="msx-txt up">above ✓</span>' : `needs ${pct(i.beMove)}`) : ''}</div></td>
-        <td><div class="msx-w"><span class="bar"><b style="width:${Math.min(100, i.weight || 0)}%;background:${i.color}"></b></span>${Number.isFinite(i.weight) ? i.weight.toFixed(1) + '%' : '—'}</div></td>
+          <span class="plbar" aria-hidden="true"><b class="${tone(i.plPct)}" style="width:${barW}%"></b></span></div></td>
+        <td><span class="msx-hide">${has ? rs(i.breakeven) : '—'}</span><div class="sub">${has ? (i.beMove <= 0 ? '<span class="msx-txt up">above ✓</span>' : `needs ${pct(i.beMove)}`) : ''}</div></td>
+        <td><div class="msx-w"><span class="bar" aria-hidden="true"><b style="width:${Math.min(100, i.weight || 0)}%;background:${i.color}"></b></span>${Number.isFinite(i.weight) ? i.weight.toFixed(1) + '%' : '—'}</div></td>
       </tr>`;
     }).join('');
     const tDay = items.reduce((a, i) => a + (Number.isFinite(i.dayRs) ? i.dayRs : 0), 0);
     const foot = `<tr>
-      <td>Total</td><td></td><td></td><td></td>
+      <th scope="row">Total</th><td></td><td></td><td></td>
       <td><span class="msx-txt ${tone(snap.dayPct)}">${pct(snap.dayPct)}</span><div class="sub msx-hide">${signRs(tDay)}</div></td>
       <td class="msx-hide">${rs(snap.totalCost, 0)}</td>
       <td class="msx-hide">${rs(snap.totalValue, 0)}</td>
       <td class="msx-hide"><span class="msx-txt ${tone(snap.totalPl)}">${signRs(snap.totalPl)}</span></td>
       <td><span class="msx-pill ${tone(snap.totalPlPct)}">${pct(snap.totalPlPct)}</span></td>
       <td></td><td>100%</td></tr>`;
-    return { html: `<div class="msx-htable-wrap"><table class="msx-htable"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`, items };
+    return { html: `<div class="msx-htable-wrap" tabindex="0" role="region" aria-label="Holdings table, scrolls horizontally"><table class="msx-htable"><caption class="msx-sr">Your holdings from the last portfolio snapshot</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`, items };
   }
 
   function keyStats(snap, items) {
@@ -537,7 +596,9 @@
     const first = hist[0], last = hist[hist.length - 1];
     const ch = ((last.v - first.v) / first.v) * 100;
     return `
-      <svg viewBox="0 0 ${W} ${H}" class="msx-spark" preserveAspectRatio="none">
+      <svg viewBox="0 0 ${W} ${H}" class="msx-spark" preserveAspectRatio="none" role="img"
+        aria-label="Portfolio value from ${esc(first.d)} to ${esc(last.d)}: ${pct(ch)} change over ${hist.length} recorded days">
+        <title>Portfolio value vs investment</title>
         <defs><linearGradient id="msxg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4f46e5" stop-opacity=".28"/><stop offset="1" stop-color="#4f46e5" stop-opacity="0"/></linearGradient></defs>
         <path d="${area}" fill="url(#msxg)"/>
         ${hist.every(p => p.c) ? `<path d="${line('c')}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
@@ -560,6 +621,25 @@
     return out;
   }
 
+  let pendingFocus = null;
+  // A snapshot is stale if a trading session has run (or finished) since it was taken.
+  function isStale(at) {
+    const npt = t => new Date(new Date(t).toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
+    const s = npt(at), n = npt(Date.now());
+    const sm = s.getHours() * 60 + s.getMinutes(), nm = n.getHours() * 60 + n.getMinutes();
+    if (s.toDateString() !== n.toDateString()) {
+      for (let d = new Date(s); d <= n; d.setDate(d.getDate() + 1)) {
+        const day = d.getDay(), first = d.toDateString() === s.toDateString(), last = d.toDateString() === n.toDateString();
+        if (day > 4) continue; // Fri/Sat closed
+        if (first && sm >= 900) continue; // snapshot after close that day
+        if (last && nm < 660) continue; // today's session not started
+        return true;
+      }
+      return false;
+    }
+    return n.getDay() <= 4 && sm < 900 && nm >= 660 && nm - sm > 15;
+  }
+
   async function renderDashboard() {
     const main = document.querySelector('main#main') || document.querySelector('main');
     if (!main) return;
@@ -576,12 +656,15 @@
     injectStyles();
     existing?.remove();
 
+    const stale = snap ? isStale(snap.at) : false;
+    const asof = snap ? `<div class="msx-asof">Prices as of <b>${esc(fmtTime(snap.at))}</b> (NPT)
+        ${stale ? `<span class="msx-stale">Out of date</span> <a href="#/portfolio">Update from Portfolio →</a>` : '<span class="msx-fresh">Up to date</span>'}</div>` : '';
     const kpis = snap ? `
       <div class="msx-kpis">
         <div class="msx-kpi"><div class="l">Current value</div><div class="v msx-hide">Rs ${rs(snap.totalValue, 0)}</div><div class="s">${snap.items.length} holdings</div></div>
-        <div class="msx-kpi"><div class="l">Investment</div><div class="v msx-hide">Rs ${rs(snap.totalCost, 0)}</div><div class="s">${snap.withCost} with WACC</div></div>
+        <div class="msx-kpi"><div class="l">Investment</div><div class="v msx-hide">Rs ${rs(snap.totalCost, 0)}</div><div class="s">${snap.withCost < snap.items.length ? `${snap.items.length - snap.withCost} holding(s) missing WACC` : 'all holdings have WACC'}</div></div>
         <div class="msx-kpi ${tone(snap.totalPl)}"><div class="l">Unrealised P/L</div><div class="v msx-hide">${signRs(snap.totalPl)}</div><div class="s">${pct(snap.totalPlPct)} on cost</div></div>
-        <div class="msx-kpi ${tone(snap.dayRs)}"><div class="l">Day change</div><div class="v msx-hide">${signRs(snap.dayRs)}</div><div class="s">${pct(snap.dayPct)}</div></div>
+        <div class="msx-kpi ${tone(snap.dayRs)}"><div class="l">Day change</div><div class="v msx-hide">${signRs(snap.dayRs)}</div><div class="s">${pct(snap.dayPct)} vs last close</div></div>
       </div>` : `<div class="msx-empty" style="margin:16px 20px">No portfolio snapshot yet. Open <a href="#/portfolio">My Portfolio</a> once and your summary will appear here.</div>`;
 
     const ht = snap ? holdingsTable(snap) : null;
@@ -589,79 +672,79 @@
     const alerts = [];
     if (snap) {
       const top = snap.items.slice().sort((a, b) => b.weight - a.weight)[0];
-      if (top && top.weight > 30) alerts.push(`<b>${esc(top.scrip)}</b> is ${top.weight.toFixed(1)}% of your portfolio. Consider diversifying.`);
+      if (top && top.weight > 30) alerts.push({ sev: 'risk', html: `<b>${esc(top.scrip)}</b> is ${top.weight.toFixed(1)}% of your portfolio. Consider diversifying.` });
       const deep = snap.items.filter(i => i.plPct <= -30).map(i => esc(i.scrip));
-      if (deep.length) alerts.push(`Down more than 30%: <b>${deep.join(', ')}</b>.`);
-      const ageH = (Date.now() - snap.at) / 36e5;
-      if (ageH > 24) alerts.push(`Snapshot is ${Math.floor(ageH / 24)} day(s) old. Open My Portfolio to refresh it.`);
+      if (deep.length) alerts.push({ sev: 'risk', html: `Down more than 30%: <b>${deep.join(', ')}</b>. Check that bonus/right shares are reflected in WACC.` });
     }
-    if (!data?.syncedAt) alerts.push('WACC not synced yet. Open My Purchase Source → My WACC once.');
-    else if ((Date.now() - data.syncedAt) / 864e5 > 30) alerts.push('WACC was synced over 30 days ago. Re-sync if you traded since.');
+    if (!data?.syncedAt) alerts.push({ sev: 'info', html: 'WACC not synced yet. Open My Purchase Source → My WACC once.' });
+    else if ((Date.now() - data.syncedAt) / 864e5 > 30) alerts.push({ sev: 'info', html: 'WACC was synced over 30 days ago. Re-sync if you traded since.' });
 
     const counts = Object.fromEntries(TAGS.map(t => [t.id, notices.filter(n => n.tags.includes(t.id)).length]));
     const shown = dashFilter === 'all' ? notices : notices.filter(n => n.tags.includes(dashFilter));
-    const noticeHtml = shown.map(n => `
-      <div class="msx-notice ${n.tags.includes('ipo') ? 'ipo' : ''}">
-        <div class="tags">${n.tags.map(id => { const t = TAGS.find(x => x.id === id); return `<span style="background:${t.color}1a;color:${t.color}">${t.label}</span>`; }).join('') || '<span style="background:#f1f5f9;color:#475569">General</span>'}
+    const noticeHtml = shown.map((n, ni) => `
+      <article class="msx-notice ${n.tags.includes('ipo') ? 'ipo' : ''}">
+        <div class="tags">${n.tags.map(id => { const t = TAGS.find(x => x.id === id); return `<span style="background:${t.bg};color:${t.fg}">${t.label}</span>`; }).join('') || '<span style="background:#f1f5f9;color:#334155">General</span>'}
           ${n.tags.includes('ipo') ? '<a class="apply" href="#/asba">Apply via ASBA →</a>' : ''}</div>
-        <div class="txt">${esc(n.text)}</div>
+        <div class="txt" role="button" tabindex="0" aria-expanded="false" data-n="${ni}" title="Click to expand">${esc(n.text)}</div>
         <div class="from">${esc(n.sender)}</div>
-      </div>`).join('') || '<div class="msx-empty">No notices in this category.</div>';
+      </article>`).join('') || '<div class="msx-empty">No notices in this category.</div>';
 
     const actions = [
       ['📝', 'Apply IPO / FPO', '#/asba'], ['💼', 'My Portfolio', '#/portfolio'], ['🧮', 'Sync WACC', '#/purchase'],
       ['📊', 'My Shares', '#/shares'], ['🔁', 'Transactions', '#/transaction'], ['🧾', 'EDIS', '#/edis'],
-    ].map(([ic, l, h]) => `<a class="msx-act" href="${h}"><span>${ic}</span>${l}</a>`).join('');
+    ].map(([ic, l, h]) => `<a class="msx-act" href="${h}">${ico(ic)}${l}</a>`).join('');
 
     const dash = document.createElement('div');
     dash.className = 'msx-dash';
     dash.dataset.sig = sig;
     dash.innerHTML = `
-      <div class="msx-panel">
+      <section class="msx-panel" aria-label="Portfolio overview">
         <div class="msx-head">
-          <div><div class="msx-title">🙏 Namaste! <small>${esc(ms.time)} (NPT)</small></div></div>
-          <div>
-            <span class="msx-badge ${ms.open ? 'open' : ''}">${ms.open ? '● Market open' : '○ Market closed'} · ${esc(ms.note)}</span>
-            <button class="msx-btn ghost" data-act="privacy">👁 ${localStorage.getItem('msx_private') ? 'Show' : 'Hide'} amounts</button>
-            <a class="msx-btn" href="#/portfolio">Refresh snapshot</a>
+          <h2 class="msx-title">${ico('🙏')} Namaste! <small>${esc(ms.time)} (NPT)</small></h2>
+          <div class="msx-head-r">
+            <span class="msx-badge ${ms.open ? 'open' : ''}" title="Regular NEPSE hours Sun–Thu 11:00–15:00. Public holidays are not detected.">${ico(ms.open ? '●' : '○')} Market ${ms.open ? 'open' : 'closed'} · ${esc(ms.note)}</span>
+            ${privacyBtn()}
+            <a class="msx-btn" href="#/portfolio">Update from Portfolio →</a>
           </div>
         </div>
+        ${asof}
         ${kpis}
-        ${snap ? `<div class="msx-sec"><h4>Holdings <span class="msx-muted" style="text-transform:none;letter-spacing:0;font-weight:500">· click a column to sort</span></h4>${ht.html}</div>
+        ${alerts.length ? `<div class="msx-alerts">${alerts.map(alertHtml).join('')}</div>` : ''}
+        ${snap ? `<div class="msx-sec"><h3 class="msx-h">Holdings <span class="msx-muted" style="text-transform:none;letter-spacing:0;font-weight:500">· select a column header to sort</span></h3>${ht.html}</div>
         <div class="msx-sec msx-row2">
-          <div><h4>Portfolio value history</h4>${sparkline(hist)}</div>
-          <div><h4>Key stats</h4>${keyStats(snap, ht.items)}</div>
+          <div><h3 class="msx-h">Portfolio value history</h3>${sparkline(hist)}</div>
+          <div><h3 class="msx-h">Key stats</h3>${keyStats(snap, ht.items)}</div>
         </div>` : ''}
-        ${alerts.map(a => `<div class="msx-alert">${a}</div>`).join('')}
-        <div class="msx-sec"><h4>Quick actions</h4><div class="msx-acts">${actions}</div></div>
-        <div class="msx-foot"><span>Snapshot ${snap ? 'from ' + esc(new Date(snap.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : 'not available'} · trading hours Sun–Thu 11:00–15:00, excl. holidays</span><span>MeroShare Insights</span></div>
-      </div>
-      <div class="msx-panel">
-        <div class="msx-head light"><div class="msx-title">📢 Notice board <small>${notices.length} notices</small></div>
-          <div class="msx-chips">
-            <button data-f="all" class="${dashFilter === 'all' ? 'on' : ''}">All ${notices.length}</button>
-            ${TAGS.map(t => `<button data-f="${t.id}" class="${dashFilter === t.id ? 'on' : ''}">${t.label} ${counts[t.id]}</button>`).join('')}
+        <nav class="msx-sec" aria-label="Quick actions"><h3 class="msx-h">Quick actions</h3><div class="msx-acts">${actions}</div></nav>
+        <div class="msx-foot"><span>Trading hours Sun–Thu 11:00–15:00 NPT (holidays not included)</span><span>MeroShare Insights · data stays in your browser</span></div>
+      </section>
+      <section class="msx-panel" aria-label="Notice board">
+        <div class="msx-head light"><h2 class="msx-title">${ico('📢')} Notice board <small>${notices.length} notices</small></h2>
+          <div class="msx-chips" role="group" aria-label="Filter notices">
+            <button type="button" data-f="all" aria-pressed="${dashFilter === 'all'}">All ${notices.length}</button>
+            ${TAGS.map(t => `<button type="button" data-f="${t.id}" aria-pressed="${dashFilter === t.id}">${t.label} ${counts[t.id]}</button>`).join('')}
           </div>
         </div>
-        <div class="msx-notices">${noticeHtml}</div>
-      </div>`;
+        <div class="msx-notices" aria-live="polite">${noticeHtml}</div>
+      </section>`;
 
-    dash.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { dashFilter = b.dataset.f; renderDashboard(); });
-    dash.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => {
-      const key = th.dataset.sort;
+    dash.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { dashFilter = b.dataset.f; pendingFocus = `[data-f="${b.dataset.f}"]`; renderDashboard(); });
+    dash.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => {
+      const key = b.dataset.sort;
       dashSort = dashSort.k === key ? { k: key, d: -dashSort.d } : { k: key, d: key === 'scrip' ? 1 : -1 };
+      pendingFocus = `[data-sort="${key}"]`;
       renderDashboard();
     });
-    dash.querySelectorAll('.msx-notice .txt').forEach(t => t.onclick = () => t.classList.toggle('open'));
-    dash.querySelector('[data-act="privacy"]').onclick = e => {
-      const on = document.body.classList.toggle('msx-private');
-      localStorage.setItem('msx_private', on ? '1' : '');
-      e.currentTarget.textContent = on ? '👁 Show amounts' : '👁 Hide amounts';
-    };
-    if (localStorage.getItem('msx_private')) document.body.classList.add('msx-private');
+    dash.querySelectorAll('.msx-notice .txt').forEach(t => {
+      const toggle = () => t.setAttribute('aria-expanded', t.getAttribute('aria-expanded') !== 'true');
+      t.onclick = toggle;
+      t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    });
+    dash.querySelector('[data-act="privacy"]').onclick = togglePrivacy;
 
     const host = main.querySelector('.container-fluid') || main;
     host.insertBefore(dash, host.firstChild);
+    if (pendingFocus) { dash.querySelector(pendingFocus)?.focus(); pendingFocus = null; }
     document.body.classList.toggle('msx-hide-carousel', notices.length > 0);
     setTimeout(() => { rendering = false; }, 0);
   }
