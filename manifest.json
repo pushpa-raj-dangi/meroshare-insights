@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "MeroShare Insights",
+  "version": "1.0.0",
+  "description": "Adds WACC, investment, profit/loss %, day change and allocation to the MeroShare portfolio page.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://meroshare.cdsc.com.np/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://meroshare.cdsc.com.np/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "MeroShare Insights",
+    "default_popup": "popup.html"
+  }
+}

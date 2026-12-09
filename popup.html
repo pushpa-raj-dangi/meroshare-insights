@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body{width:300px;margin:0;font:13px Inter,"Segoe UI",system-ui,sans-serif;color:#0f172a}
+  .hd{padding:16px;background:linear-gradient(120deg,#312e81,#4f46e5 55%,#0ea5e9);color:#fff}
+  .hd b{font-size:15px}.hd div{opacity:.85;font-size:12px;margin-top:2px}
+  .bd{padding:14px 16px}
+  .st{padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;margin-bottom:12px}
+  .st.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+  ol{padding-left:18px;margin:0 0 12px;color:#334155;line-height:1.6}
+  button{width:100%;border:0;border-radius:8px;padding:9px;font-weight:600;cursor:pointer;margin-top:6px}
+  .p{background:#4f46e5;color:#fff}.s{background:#f1f5f9;color:#334155}
+</style>
+</head>
+<body>
+  <div class="hd"><b>📈 MeroShare Insights</b><div>WACC · P/L % · Allocation</div></div>
+  <div class="bd">
+    <div id="status" class="st warn">Checking…</div>
+    <ol>
+      <li>Log in to MeroShare.</li>
+      <li>Open <b>My Purchase Source → My WACC</b> once (saves WACC).</li>
+      <li>Open <b>My Portfolio</b>; columns appear automatically.</li>
+    </ol>
+    <button class="p" id="wacc">Open My WACC</button>
+    <button class="p" id="port">Open My Portfolio</button>
+    <button class="s" id="clear">Clear saved WACC</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
