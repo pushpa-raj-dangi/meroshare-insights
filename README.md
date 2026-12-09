@@ -65,13 +65,30 @@ The MeroShare dashboard normally shows only a broadcast-message carousel. The ex
   11:00–15:00 NPT; public holidays are not detected).
 - **Portfolio snapshot:** current value, investment, unrealised P/L and day change, from your
   last My Portfolio visit.
-- **Holdings by weight**, with allocation bars and P/L % badges.
+- **Holdings table.** Click any column to sort it (by default it is sorted by weight):
+
+  | Column | Shows |
+  |---|---|
+  | Scrip | Symbol with its allocation colour |
+  | Qty / WACC / LTP | Shares held, average cost, last traded price |
+  | Day | Today's change in % **and** in Rs |
+  | Investment / Value | Cost (WACC × qty) and market value |
+  | P/L (Rs) / P/L % | Unrealised profit/loss in rupees and percent, with a relative bar |
+  | Break-even | Sell price that recovers cost + fees, and how far LTP must rise ("above ✓" if already there) |
+  | Weight | Share of portfolio value |
+
+  A totals row sums up investment, value, P/L and the day change.
+- **Key stats:** gross profit and gross loss (with stock counts), best and worst performer,
+  biggest move today, average return per stock, top-3 concentration, and the % rise the
+  whole portfolio needs to break even.
 - **Portfolio value history:** a chart of your value against your investment. One point is
   saved per day when you open My Portfolio, so the chart grows over time.
 - **Alerts:** concentration risk, big losers, a stale snapshot or an out-of-date WACC sync.
 - **Quick actions:** Apply IPO, My Portfolio, Sync WACC, My Shares, Transactions, EDIS.
 
-![Dashboard](docs/screenshots/dashboard.jpg)
+![Dashboard: summary and holdings table](docs/screenshots/dashboard.jpg)
+
+![Dashboard: value history and key stats](docs/screenshots/dashboard-stats.jpg)
 <sub>The history chart in this screenshot uses sample data.</sub>
 
 ### Notice board

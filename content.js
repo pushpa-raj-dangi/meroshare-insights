@@ -106,7 +106,8 @@
         white-space:nowrap;z-index:1000;box-shadow:0 8px 24px rgba(15,23,42,.25);text-transform:none;letter-spacing:0;pointer-events:none}
       th[data-tip]:hover::before{content:"";position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);
         border:5px solid transparent;border-bottom-color:#0f172a;z-index:1000}
-      th.msx-th:nth-last-child(-n+3):hover::after{left:auto;right:0;transform:none}
+      th.msx-th:nth-last-child(-n+3):hover::after,.msx-htable th:nth-last-child(-n+3):hover::after{left:auto;right:0;transform:none}
+      .msx-htable th:first-child:hover::after{left:0;transform:none}
       /* dashboard */
       .msx-dash{padding-top:4px}
       .msx-dash .msx-panel{margin:0 0 18px}
@@ -115,10 +116,25 @@
       .msx-head.light{background:#f8fafc;color:#0f172a;border-bottom:1px solid #e2e8f0}
       .msx-head.light .msx-title small{color:#64748b}
       .msx-empty{padding:14px;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:13px;background:#f8fafc}
-      .msx-holds{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto}
-      .msx-hold{display:grid;grid-template-columns:1.1fr 1.4fr 1fr auto;align-items:center;gap:10px;font-size:13px;padding:7px 10px;border-radius:8px;background:#f8fafc}
-      .msx-hold .sc{font-weight:700}.msx-hold .sc i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px}
-      .msx-hold .bar{width:70px}.msx-num{text-align:right;font-variant-numeric:tabular-nums;color:#334155}
+      .msx-htable-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px}
+      .msx-htable{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+      .msx-htable th{background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:700;
+        padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #e2e8f0;cursor:pointer;user-select:none}
+      .msx-htable th:hover{color:#4f46e5}.msx-htable th.sorted{color:#4f46e5;background:#eef2ff}
+      .msx-htable th:first-child,.msx-htable td:first-child{text-align:left}
+      .msx-htable td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid #f1f5f9;color:#1e293b;vertical-align:middle}
+      .msx-htable tbody tr:hover td{background:#fafaff}
+      .msx-htable td.sc{font-weight:700}.msx-htable td.sc i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px}
+      .msx-htable .sub{font-size:11px;color:#94a3b8;margin-top:1px}
+      .msx-htable tfoot td{background:#f8fafc;font-weight:700;border-bottom:0;border-top:2px solid #e2e8f0}
+      .msx-htable .plcell{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+      .msx-htable .plbar{width:72px;height:4px;border-radius:999px;background:#f1f5f9;overflow:hidden;display:flex;justify-content:flex-end}
+      .msx-htable .plbar b{height:100%;border-radius:999px}.msx-htable .plbar b.up{background:#22c55e}.msx-htable .plbar b.down{background:#ef4444}
+      .msx-htable .msx-w{justify-content:flex-end}
+      .msx-ks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .msx-ks .ks{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #f1f5f9}
+      .msx-ks .ks > span{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#64748b;font-weight:600}
+      .msx-ks .ks b{font-size:14px;font-variant-numeric:tabular-nums}
       .msx-spark{width:100%;height:150px;display:block;background:#f8fafc;border-radius:12px}
       .msx-spark-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:8px;color:#334155;align-items:center}
       .msx-spark-legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
@@ -393,7 +409,7 @@
     const snap = {
       at: Date.now(), totalValue, totalCost, totalPl, totalPlPct, dayRs, dayPct,
       withCost: withCost.length,
-      items: items.map(i => ({ scrip: i.scrip, qty: i.qty, ltp: i.ltp, value: i.value, wacc: i.wacc, pl: i.pl, plPct: i.plPct, dayPct: i.dayPct, weight: i.weight })),
+      items: items.map(i => ({ scrip: i.scrip, qty: i.qty, ltp: i.ltp, lcp: i.lcp, value: i.value, wacc: i.wacc, cost: i.cost, breakeven: i.breakeven, pl: i.pl, plPct: i.plPct, dayRs: i.dayRs, dayPct: i.dayPct, weight: i.weight })),
     };
     await store.set(snap, SNAP);
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
@@ -411,6 +427,91 @@
     { id: 'lock', label: 'Lock-in', color: '#ec4899', re: /lock.?in|लक.?इन/i },
   ];
   let dashFilter = 'all';
+  let dashSort = { k: 'weight', d: -1 };
+
+  const HOLD_COLS = [
+    ['scrip', 'Scrip', 'Stock symbol'],
+    ['qty', 'Qty', 'Shares held'],
+    ['wacc', 'WACC', 'Average buy price per share'],
+    ['ltp', 'LTP', 'Last traded price'],
+    ['dayPct', 'Day', "Today's change vs last close (% and Rs)"],
+    ['cost', 'Investment', 'WACC × quantity'],
+    ['value', 'Value', 'Market value at LTP'],
+    ['pl', 'P/L (Rs)', 'Unrealised profit / loss in rupees'],
+    ['plPct', 'P/L %', 'Unrealised profit / loss as % of investment'],
+    ['breakeven', 'Break-even', 'Sell price that recovers cost incl. ~0.4% fees; % = move needed from LTP'],
+    ['weight', 'Weight', 'Share of portfolio value'],
+  ];
+
+  function holdingsTable(snap) {
+    const items = snap.items.map((i, k) => {
+      const cost = Number.isFinite(i.cost) ? i.cost : i.wacc * i.qty;
+      const dayRs = Number.isFinite(i.dayRs) ? i.dayRs : (i.value * i.dayPct) / (100 + i.dayPct);
+      const breakeven = Number.isFinite(i.breakeven) ? i.breakeven : i.wacc / (1 - SELL_FEE);
+      return { ...i, cost, dayRs, breakeven, beMove: ((breakeven - i.ltp) / i.ltp) * 100, color: PALETTE[k % PALETTE.length] };
+    });
+    const { k, d } = dashSort;
+    items.sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (typeof x === 'string') return d * x.localeCompare(y);
+      return d * ((Number.isFinite(x) ? x : -Infinity) - (Number.isFinite(y) ? y : -Infinity));
+    });
+    const maxAbs = Math.max(1, ...items.map(i => Math.abs(i.plPct) || 0));
+    const head = HOLD_COLS.map(([key, label, tip]) =>
+      `<th data-sort="${key}" data-tip="${esc(tip)}" class="${k === key ? 'sorted' : ''}">${label}${k === key ? (d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+    const rows = items.map(i => {
+      const has = Number.isFinite(i.wacc);
+      const barW = has ? (Math.abs(i.plPct) / maxAbs) * 100 : 0;
+      return `<tr>
+        <td class="sc"><i style="background:${i.color}"></i>${esc(i.scrip)}</td>
+        <td class="msx-hide">${rs(i.qty, 0)}</td>
+        <td>${has ? rs(i.wacc) : '—'}</td>
+        <td>${rs(i.ltp)}</td>
+        <td><span class="msx-txt ${tone(i.dayPct)}">${pct(i.dayPct)}</span><div class="sub msx-hide">${signRs(i.dayRs)}</div></td>
+        <td class="msx-hide">${has ? rs(i.cost, 0) : '—'}</td>
+        <td class="msx-hide">${rs(i.value, 0)}</td>
+        <td class="msx-hide"><span class="msx-txt ${tone(i.pl)}">${has ? signRs(i.pl) : '—'}</span></td>
+        <td><div class="plcell"><span class="msx-pill ${tone(i.plPct)}">${pct(i.plPct)}</span>
+          <span class="plbar"><b class="${tone(i.plPct)}" style="width:${barW}%"></b></span></div></td>
+        <td>${has ? rs(i.breakeven) : '—'}<div class="sub">${has ? (i.beMove <= 0 ? '<span class="msx-txt up">above ✓</span>' : `needs ${pct(i.beMove)}`) : ''}</div></td>
+        <td><div class="msx-w"><span class="bar"><b style="width:${Math.min(100, i.weight || 0)}%;background:${i.color}"></b></span>${Number.isFinite(i.weight) ? i.weight.toFixed(1) + '%' : '—'}</div></td>
+      </tr>`;
+    }).join('');
+    const tDay = items.reduce((a, i) => a + (Number.isFinite(i.dayRs) ? i.dayRs : 0), 0);
+    const foot = `<tr>
+      <td>Total</td><td></td><td></td><td></td>
+      <td><span class="msx-txt ${tone(snap.dayPct)}">${pct(snap.dayPct)}</span><div class="sub msx-hide">${signRs(tDay)}</div></td>
+      <td class="msx-hide">${rs(snap.totalCost, 0)}</td>
+      <td class="msx-hide">${rs(snap.totalValue, 0)}</td>
+      <td class="msx-hide"><span class="msx-txt ${tone(snap.totalPl)}">${signRs(snap.totalPl)}</span></td>
+      <td><span class="msx-pill ${tone(snap.totalPlPct)}">${pct(snap.totalPlPct)}</span></td>
+      <td></td><td>100%</td></tr>`;
+    return { html: `<div class="msx-htable-wrap"><table class="msx-htable"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`, items };
+  }
+
+  function keyStats(snap, items) {
+    const wc = items.filter(i => Number.isFinite(i.plPct));
+    if (!wc.length) return '';
+    const gains = wc.filter(i => i.pl > 0), losses = wc.filter(i => i.pl < 0);
+    const gp = gains.reduce((a, i) => a + i.pl, 0), gl = losses.reduce((a, i) => a + i.pl, 0);
+    const best = wc.reduce((a, i) => (i.plPct > a.plPct ? i : a));
+    const worst = wc.reduce((a, i) => (i.plPct < a.plPct ? i : a));
+    const mover = items.filter(i => Number.isFinite(i.dayPct)).reduce((a, i) => (Math.abs(i.dayPct) > Math.abs(a.dayPct) ? i : a), items[0]);
+    const top3 = items.slice().sort((a, b) => b.weight - a.weight).slice(0, 3).reduce((a, i) => a + i.weight, 0);
+    const avg = wc.reduce((a, i) => a + i.plPct, 0) / wc.length;
+    const be = snap.totalPl < 0 ? (-snap.totalPl / snap.totalValue) * 100 : 0;
+    const row = (l, v, cls = '') => `<div class="ks"><span>${l}</span><b class="${cls}">${v}</b></div>`;
+    return `<div class="msx-ks">
+      ${row('Gross profit', `<span class="msx-hide">${signRs(gp)}</span> · ${gains.length} stocks`, 'msx-txt up')}
+      ${row('Gross loss', `<span class="msx-hide">${signRs(gl)}</span> · ${losses.length} stocks`, 'msx-txt down')}
+      ${row('Best performer', `${esc(best.scrip)} ${pct(best.plPct)}`, 'msx-txt ' + tone(best.plPct))}
+      ${row('Worst performer', `${esc(worst.scrip)} ${pct(worst.plPct)}`, 'msx-txt ' + tone(worst.plPct))}
+      ${row('Biggest move today', `${esc(mover.scrip)} ${pct(mover.dayPct)}`, 'msx-txt ' + tone(mover.dayPct))}
+      ${row('Average return / stock', pct(avg), 'msx-txt ' + tone(avg))}
+      ${row('Top-3 concentration', `${top3.toFixed(1)}%`, top3 > 60 ? 'msx-txt down' : '')}
+      ${row('Portfolio break-even', be > 0 ? `needs ${pct(be)} rise` : 'in profit ✓', be > 0 ? 'msx-txt down' : 'msx-txt up')}
+    </div>`;
+  }
 
   function marketStatus() {
     const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kathmandu' }));
@@ -467,7 +568,7 @@
     const hist = await store.get(HIST);
     const data = await store.get();
     const ms = marketStatus();
-    const sig = [notices.length, snap?.at, hist?.length, data?.syncedAt, dashFilter, ms.open, ms.time].join('|');
+    const sig = [notices.length, snap?.at, hist?.length, data?.syncedAt, dashFilter, dashSort.k, dashSort.d, ms.open, ms.time].join('|');
     const existing = main.querySelector('.msx-dash');
     if (existing && existing.dataset.sig === sig) return;
 
@@ -483,13 +584,7 @@
         <div class="msx-kpi ${tone(snap.dayRs)}"><div class="l">Day change</div><div class="v msx-hide">${signRs(snap.dayRs)}</div><div class="s">${pct(snap.dayPct)}</div></div>
       </div>` : `<div class="msx-empty" style="margin:16px 20px">No portfolio snapshot yet. Open <a href="#/portfolio">My Portfolio</a> once and your summary will appear here.</div>`;
 
-    const holdings = snap ? snap.items.slice().sort((a, b) => b.weight - a.weight).map((i, k) => `
-      <div class="msx-hold">
-        <span class="sc"><i style="background:${PALETTE[k % PALETTE.length]}"></i>${esc(i.scrip)}</span>
-        <span class="msx-w"><span class="bar"><b style="width:${Math.min(100, i.weight || 0)}%;background:${PALETTE[k % PALETTE.length]}"></b></span>${Number.isFinite(i.weight) ? i.weight.toFixed(1) + '%' : '—'}</span>
-        <span class="msx-hide msx-num">${rs(i.value, 0)}</span>
-        <span class="msx-pill ${tone(i.plPct)}">${pct(i.plPct)}</span>
-      </div>`).join('') : '';
+    const ht = snap ? holdingsTable(snap) : null;
 
     const alerts = [];
     if (snap) {
@@ -532,9 +627,10 @@
           </div>
         </div>
         ${kpis}
-        ${snap ? `<div class="msx-sec msx-row2">
-          <div><h4>Holdings by weight</h4><div class="msx-holds">${holdings}</div></div>
+        ${snap ? `<div class="msx-sec"><h4>Holdings <span class="msx-muted" style="text-transform:none;letter-spacing:0;font-weight:500">· click a column to sort</span></h4>${ht.html}</div>
+        <div class="msx-sec msx-row2">
           <div><h4>Portfolio value history</h4>${sparkline(hist)}</div>
+          <div><h4>Key stats</h4>${keyStats(snap, ht.items)}</div>
         </div>` : ''}
         ${alerts.map(a => `<div class="msx-alert">${a}</div>`).join('')}
         <div class="msx-sec"><h4>Quick actions</h4><div class="msx-acts">${actions}</div></div>
@@ -551,6 +647,11 @@
       </div>`;
 
     dash.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { dashFilter = b.dataset.f; renderDashboard(); });
+    dash.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => {
+      const key = th.dataset.sort;
+      dashSort = dashSort.k === key ? { k: key, d: -dashSort.d } : { k: key, d: key === 'scrip' ? 1 : -1 };
+      renderDashboard();
+    });
     dash.querySelectorAll('.msx-notice .txt').forEach(t => t.onclick = () => t.classList.toggle('open'));
     dash.querySelector('[data-act="privacy"]').onclick = e => {
       const on = document.body.classList.toggle('msx-private');
