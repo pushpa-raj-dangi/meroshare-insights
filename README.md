@@ -13,7 +13,7 @@ It adds your **WACC, investment, profit/loss %, day change and allocation** righ
 numbers MeroShare already shows.
 
 > All data stays in your browser (`chrome.storage.local`). Nothing is sent to any server.
-> Screenshots below are blurred to hide personal data.
+> Screenshots below use sample data, not a real account.
 
 ---
 
@@ -132,7 +132,7 @@ The setting is remembered, and the button shows whether it is on.
   - Expandable notices: press Enter or Space.
   - Header tooltips: these also appear on focus.
 - Focus is kept after sorting or filtering, and a visible focus ring is always shown.
-- Decorative emoji and bars are hidden from screen readers. The value chart has a text summary.
+- Decorative icons and bars are hidden from screen readers. The value chart has a text summary.
 - Risk alerts (red) are separate from upkeep notes (amber), and they sit directly under the
   summary cards.
 - The dashboard shows **"Prices as of …"** with an *Up to date* / *Out of date* tag, based on
@@ -227,12 +227,12 @@ Your support funds:
   </a>
 </p>
 
-You can also find **♥ Support this project** in the extension popup and at the bottom of the
+You can also find **Support** in the extension popup and **♥ Support this project** at the bottom of the
 Portfolio and Dashboard panels.
 
 </td>
 <td width="38%" align="center" valign="top">
-  <img src="docs/screenshots/popup.png" alt="Extension popup with the Support on Patreon card" width="260">
+  <img src="docs/screenshots/popup.png" alt="Extension popup with WACC status, quick buttons and the Support card" width="260">
 </td>
 </tr>
 </table>

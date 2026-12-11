@@ -4,54 +4,85 @@
 <meta charset="utf-8">
 <title>MeroShare Insights</title>
 <style>
-  body{width:310px;margin:0;font:13px Roboto,"Segoe UI",system-ui,sans-serif;color:#0f172a;background:#fff}
-  .hd{padding:16px;background:linear-gradient(120deg,#312e81,#4338ca 55%,#0369a1);color:#fff}
-  .hd h1{font-size:15px;margin:0}.hd p{color:#e0e7ff;font-size:12px;margin:3px 0 0}
-  .bd{padding:14px 16px}
-  .st{padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;margin-bottom:12px}
-  .st.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
-  ol{padding-left:18px;margin:0 0 12px;color:#334155;line-height:1.6}
-  button{width:100%;border:0;border-radius:8px;padding:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-top:6px}
-  button:focus-visible,a:focus-visible{outline:2px solid #4338ca;outline-offset:2px}
-  .p{background:#4338ca;color:#fff}.p:hover{background:#3730a3}
-  .s{background:#f1f5f9;color:#334155}.s:hover{background:#e2e8f0}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}.row button{margin-top:0}
-  .support{margin:14px 16px 16px;padding:14px;border-radius:14px;color:#fff;
-    background:radial-gradient(circle at 85% 15%,rgba(255,255,255,.18),transparent 45%),linear-gradient(135deg,#be123c,#9d174d 60%,#6b21a8)}
-  .support h2{font-size:14px;margin:0 0 4px;display:flex;align-items:center;gap:6px}
-  .support p{margin:0 0 10px;font-size:12px;line-height:1.5;color:#ffe4e6}
-  .support a{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#9d174d;text-decoration:none;
-    font-weight:700;border-radius:999px;padding:9px 12px;transition:transform .15s,box-shadow .15s}
-  .support a:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.2)}
-  .heart{display:inline-block;animation:beat 1.8s ease-in-out infinite}
-  @keyframes beat{0%,70%,100%{transform:scale(1)}80%{transform:scale(1.3)}}
-  @media (prefers-reduced-motion:reduce){.heart{animation:none}.support a{transition:none}.support a:hover{transform:none}}
+  :root{--a:#4f46e5;--a-d:#4338ca;--a-s:#eef2ff;--a-b:#c7d2fe;--tx:#0f172a;--tx2:#475569;--tx3:#64748b;--bd:#e5e7eb;--sf:#f8fafc;--sh:0 1px 2px rgba(16,24,40,.05)}
+  *{box-sizing:border-box}
+  body{width:320px;margin:0;font:13px/1.5 Inter,"Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--tx);background:var(--sf);-webkit-font-smoothing:antialiased}
+  svg{display:block;flex:none}
+  .hd{display:flex;align-items:center;gap:11px;padding:16px;background:#fff;border-bottom:1px solid var(--bd)}
+  .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(145deg,#6366f1,#4338ca);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 6px -1px rgba(67,56,202,.45)}
+  .hd h1{font-size:14.5px;font-weight:650;letter-spacing:-.01em;margin:0}
+  .hd p{color:var(--tx3);font-size:12px;margin:1px 0 0}
+  .bd{padding:14px 16px 16px}
+  .st{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--bd);color:var(--tx2);font-size:12.5px;margin-bottom:14px;box-shadow:var(--sh)}
+  .st::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;background:#10b981;box-shadow:0 0 0 3px #d1fae5}
+  .st.warn::before{background:#f59e0b;box-shadow:0 0 0 3px #fef3c7}
+  .lbl{font-size:12px;font-weight:600;color:var(--tx3);margin:0 0 8px}
+  ol{list-style:none;counter-reset:s;padding:0;margin:0 0 16px;display:flex;flex-direction:column;gap:8px}
+  ol li{counter-increment:s;display:flex;gap:10px;color:var(--tx2);font-size:12.5px;line-height:1.45}
+  ol li::before{content:counter(s);flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+    font-size:11px;font-weight:600;color:var(--a-d);background:var(--a-s);box-shadow:inset 0 0 0 1px var(--a-b)}
+  ol b{color:var(--tx);font-weight:600}
+  button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:36px;border-radius:9px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    border:1px solid var(--bd);background:#fff;color:var(--tx);box-shadow:var(--sh);transition:background .15s,border-color .15s}
+  button:hover{background:var(--sf);border-color:#d1d5db}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .p{background:#0f172a;border-color:#0f172a;color:#fff}.p:hover{background:#1e293b;border-color:#1e293b}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .clear{margin-top:8px;background:transparent;border-color:transparent;box-shadow:none;color:var(--tx3);font-weight:500;font-size:12.5px;height:32px}
+  .clear:hover{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .support{display:flex;align-items:center;gap:12px;margin:0 16px 16px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--bd);box-shadow:var(--sh)}
+  .support .h{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;background:#fff1f2;color:#e11d48;box-shadow:inset 0 0 0 1px #fecdd3}
+  .support .t{flex:1;min-width:0}
+  .support h2{font-size:12.5px;font-weight:600;margin:0}
+  .support p{margin:1px 0 0;font-size:11.5px;color:var(--tx3);line-height:1.4}
+  .support a{flex:none;font-size:12px;font-weight:600;color:#be123c;text-decoration:none;padding:6px 10px;border-radius:8px;border:1px solid #fecdd3;transition:background .15s}
+  .support a:hover{background:#fff1f2}
+  .ft{padding:0 16px 14px;font-size:11px;color:var(--tx3);display:flex;align-items:center;justify-content:center;gap:6px}
+  @media (prefers-reduced-motion:reduce){button,.support a{transition:none}}
 </style>
 </head>
 <body>
-  <header class="hd"><h1><span aria-hidden="true">📈</span> MeroShare Insights</h1><p>WACC · P/L % · Sectors · Dashboard</p></header>
+  <header class="hd">
+    <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg></span>
+    <div><h1>MeroShare Insights</h1><p>WACC · P/L % · Sectors · Dashboard</p></div>
+  </header>
   <main class="bd">
     <div id="status" class="st warn" role="status">Checking…</div>
+    <p class="lbl">Getting started</p>
     <ol>
-      <li>Log in to MeroShare.</li>
-      <li>Open <b>My Purchase Source → My WACC</b> once (saves WACC).</li>
-      <li>Open <b>My Portfolio</b>. The columns appear automatically.</li>
+      <li><span>Log in to MeroShare.</span></li>
+      <li><span>Open <b>My Purchase Source → My WACC</b> once (saves WACC).</span></li>
+      <li><span>Open <b>My Portfolio</b>. The columns appear automatically.</span></li>
     </ol>
-    <button class="p" id="dash">Open Dashboard</button>
-    <div class="row" style="margin-top:6px">
-      <button class="p" id="port">My Portfolio</button>
-      <button class="p" id="wacc">Sync WACC</button>
+    <button class="p" id="dash">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Open Dashboard
+    </button>
+    <div class="row">
+      <button id="port">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        My Portfolio
+      </button>
+      <button id="wacc">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        Sync WACC
+      </button>
     </div>
-    <button class="s" id="clear">Clear all saved data</button>
+    <button class="clear" id="clear">Clear all saved data</button>
   </main>
   <section class="support" aria-labelledby="sup-h">
-    <h2 id="sup-h"><span class="heart" aria-hidden="true">♥</span> Enjoying MeroShare Insights?</h2>
-    <p>It's free and keeps your data in your browser. If it helps you invest better, you can support its development.</p>
-    <a id="support" href="https://www.patreon.com/cw/CodeWithPushpa25" target="_blank" rel="noopener noreferrer">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="9.5" r="6.5" fill="#9d174d"/><rect x="3" y="3" width="3.5" height="18" fill="#9d174d"/></svg>
-      Support on Patreon
-    </a>
+    <span class="h" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg></span>
+    <div class="t">
+      <h2 id="sup-h">Enjoying MeroShare Insights?</h2>
+      <p>Free, and your data stays in your browser.</p>
+    </div>
+    <a id="support" href="https://www.patreon.com/cw/CodeWithPushpa25" target="_blank" rel="noopener noreferrer">Support</a>
   </section>
+  <footer class="ft">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Nothing is sent to any server
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>

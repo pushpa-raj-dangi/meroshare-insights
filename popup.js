@@ -7,7 +7,7 @@ function render() {
     const n = data ? Object.keys(data.scrips || {}).length : 0;
     if (n) {
       status.className = 'st';
-      status.textContent = `✓ WACC saved for ${n} scrips · ${new Date(data.syncedAt).toLocaleString('en-GB')}`;
+      status.textContent = `WACC saved for ${n} scrips · ${new Date(data.syncedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
     } else {
       status.className = 'st warn';
       status.textContent = 'No WACC saved yet. Open My WACC once.';

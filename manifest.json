@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MeroShare Insights",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Adds WACC, P/L %, allocation and a redesigned dashboard with portfolio snapshot and tagged notice board to MeroShare.",
   "permissions": ["storage"],
   "host_permissions": ["https://meroshare.cdsc.com.np/*"],
